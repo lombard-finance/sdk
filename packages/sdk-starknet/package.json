@@ -1,17 +1,17 @@
 {
   "name": "@lombard.finance/sdk-starknet",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Starknet integration for the Lombard SDK - stake BTC and manage LBTC on Starknet",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     }
   },
   "license": "MIT",
   "type": "module",
-  "types": "./src/index.ts",
+  "types": "./dist/index.d.ts",
   "files": [
     "dist",
     "src",
@@ -21,7 +21,7 @@
     "node": ">= 22.14.0"
   },
   "scripts": {
-    "build": "yarn types && vite build",
+    "build": "yarn types && vite build && tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist",
     "build-docs": "rimraf ./sdk-docs && typedoc --out sdk-docs",
     "build-storybook": "storybook build -o sdk-storybook",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx --max-warnings=0",

@@ -5,6 +5,12 @@ All notable changes to `@lombard.finance/sdk-starknet` will be documented in thi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-11-27
+
+### Fixed
+
+- `types` points at declarations emitted into `dist` instead of the TypeScript sources. Under `moduleResolution: node16` or `nodenext` the sources failed to compile inside `node_modules`, even with `skipLibCheck`, and the exports were typed `any`.
+
 ## [0.4.0] - 2026-09-08
 
 ### Added

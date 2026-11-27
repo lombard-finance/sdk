@@ -1,4 +1,4 @@
-import { getExplorerTxUrl } from '@lombard.finance/sdk';
+import { type Chain, getExplorerTxUrl } from '@lombard.finance/sdk';
 
 import type { SolanaUnstakingStatus } from '../pages/SolanaUnstakePage/useSolanaUnstaking';
 
@@ -14,7 +14,7 @@ interface SolanaUnstakingProgressProps {
  */
 function getSolanaExplorerUrl(txHash: string, chain: string): string {
   return (
-    getExplorerTxUrl(chain, txHash) ??
+    getExplorerTxUrl(chain as Chain, txHash) ??
     `https://explorer.solana.com/tx/${txHash}`
   );
 }

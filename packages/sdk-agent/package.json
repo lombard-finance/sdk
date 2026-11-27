@@ -1,6 +1,6 @@
 {
   "name": "@lombard.finance/sdk-agent",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Framework-agnostic AI agent tool definitions for the Lombard protocol",
   "exports": {
     ".": {
@@ -31,7 +31,7 @@
   },
   "scripts": {
     "types": "tsc --noEmit",
-    "build": "yarn types && vite build && tsc -p tsconfig.build.json",
+    "build": "yarn types && vite build && tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest watch"

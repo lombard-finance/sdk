@@ -153,7 +153,7 @@ export function StakingForm({
             <select
               id="destChain"
               value={destChain}
-              onChange={(e) => setDestChain(e.target.value)}
+              onChange={(e) => setDestChain(e.target.value as Chain)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-capital-green"
             >
               {availableChains.map((chain) => (

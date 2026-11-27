@@ -4,7 +4,7 @@ import {
   walletActionProvider,
 } from "@coinbase/agentkit";
 import { tool } from "@langchain/core/tools";
-import { createWalletClient, http } from "viem";
+import { type Chain, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 import {
@@ -29,7 +29,8 @@ export async function initAgent(
   const account = privateKeyToAccount(process.env.WALLET_PRIVATE_KEY as `0x${string}`);
   const walletClient = createWalletClient({
     account,
-    chain,
+    // CHAINS is typed by the workspace root copy of viem, see below
+    chain: chain as Chain,
     transport: http(process.env.RPC_URL),
   });
 

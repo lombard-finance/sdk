@@ -1,4 +1,4 @@
-import { getExplorerTxUrl } from '@lombard.finance/sdk';
+import { type Chain, getExplorerTxUrl } from '@lombard.finance/sdk';
 
 import { getStatusColor } from '../lib/status-colors';
 import type { UnstakingStatus } from '../pages/UnstakePage/useEvmUnstaking';
@@ -24,7 +24,8 @@ export function UnstakingProgress({
 
   const getExplorerUrl = (hash: string) => {
     return (
-      getExplorerTxUrl(sourceChain, hash) ?? `https://etherscan.io/tx/${hash}`
+      getExplorerTxUrl(sourceChain as Chain, hash) ??
+      `https://etherscan.io/tx/${hash}`
     );
   };
 

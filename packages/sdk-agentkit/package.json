@@ -1,6 +1,6 @@
 {
   "name": "@lombard.finance/sdk-agentkit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Lombard Action Provider for Coinbase AgentKit - stake BTC, mint LBTC, and interact with DeFi via AI agents",
   "exports": {
     ".": {
@@ -21,7 +21,7 @@
   },
   "scripts": {
     "types": "tsc --noEmit",
-    "build": "yarn types && vite build && tsc -p tsconfig.build.json",
+    "build": "yarn types && vite build && tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx --max-warnings=0",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx}\"",

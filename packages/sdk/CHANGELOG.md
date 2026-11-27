@@ -1,3 +1,10 @@
+# 5.11.6
+
+### Fixed
+
+- Type declarations work under `moduleResolution: node16` and `nodenext`. Relative imports in the published `.d.ts` files are now fully specified (`./core/index.js`); before, they did not resolve there and the exports were typed `any`.
+- Under `moduleResolution: bundler`, the declarations' imports of `./core`, `./defi`, `./vaults`, `./bridge` and `./strategies` resolved to the JavaScript entry files of the same name, so everything exported from those modules, through the main entry or the matching subpath, was typed `any`. It is typed now, which can surface type errors in code that relied on `any`.
+
 # 5.11.5
 
 ### Fixed

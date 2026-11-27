@@ -1,3 +1,11 @@
+# 0.5.1
+
+### Fixed
+
+- Relative imports in the published `.d.ts` files are fully specified, so the types resolve under `moduleResolution: node16` and `nodenext` instead of falling back to `any`.
+
+---
+
 # 0.5.0
 
 ## Breaking changes

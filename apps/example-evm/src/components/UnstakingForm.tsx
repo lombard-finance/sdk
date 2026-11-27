@@ -164,7 +164,7 @@ export function UnstakingForm({
           <select
             id="sourceChain"
             value={sourceChain}
-            onChange={(e) => setSourceChain(e.target.value)}
+            onChange={(e) => setSourceChain(e.target.value as Chain)}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-capital-green"
           >
             {availableChains.map((chain) => (

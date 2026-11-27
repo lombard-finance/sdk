@@ -3,6 +3,10 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/fix-dts-specifiers.mjs"
+      ],
       "outputs": ["dist/**"]
     },
     "test": {

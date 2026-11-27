@@ -14,7 +14,7 @@ vi.mock('@lombard.finance/sdk', () => ({
   Chain: {
     BITCOIN_MAINNET: 'bitcoin-mainnet',
     BITCOIN_SIGNET: 'bitcoin-signet',
-    ETHEREUM_MAINNET: 'ethereum-mainnet',
+    ETHEREUM: 'ethereum-mainnet',
   },
   Env: {
     prod: 'prod',
@@ -130,14 +130,14 @@ describe('useBtcStakingEvm', () => {
 
     result.current.stake({
       amount: '0.5',
-      destChain: Chain.ETHEREUM_MAINNET as Chain,
+      destChain: Chain.ETHEREUM as Chain,
       destAddress: '0xRecipient',
       assetOut: 'LBTC' as never,
     });
 
     expect(mockStakeFn).toHaveBeenCalledWith({
       amount: '0.5',
-      destChain: Chain.ETHEREUM_MAINNET,
+      destChain: Chain.ETHEREUM,
       sourceChain: Chain.BITCOIN_MAINNET,
       assetOut: 'LBTC',
       recipient: '0xRecipient',
@@ -155,14 +155,14 @@ describe('useBtcStakingEvm', () => {
 
     result.current.stake({
       amount: '0.1',
-      destChain: Chain.ETHEREUM_MAINNET as Chain,
+      destChain: Chain.ETHEREUM as Chain,
       destAddress: '0xRecipient',
       assetOut: 'LBTC' as never,
     });
 
     expect(mockStakeFn).toHaveBeenCalledWith({
       amount: '0.1',
-      destChain: Chain.ETHEREUM_MAINNET,
+      destChain: Chain.ETHEREUM,
       sourceChain: Chain.BITCOIN_SIGNET,
       assetOut: 'LBTC',
       recipient: '0xRecipient',

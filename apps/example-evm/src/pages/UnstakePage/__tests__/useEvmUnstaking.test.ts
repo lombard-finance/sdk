@@ -22,7 +22,7 @@ vi.mock('@lombard.finance/sdk', () => ({
   Chain: {
     BITCOIN_MAINNET: 'bitcoin-mainnet',
     BITCOIN_SIGNET: 'bitcoin-signet',
-    ETHEREUM_MAINNET: 'ethereum-mainnet',
+    ETHEREUM: 'ethereum-mainnet',
   },
   Env: {
     prod: 'prod',
@@ -122,7 +122,7 @@ describe('useEvmUnstaking', () => {
 
     const formData: UnstakingFormData = {
       amount: '0.5',
-      sourceChain: Chain.ETHEREUM_MAINNET as Chain,
+      sourceChain: Chain.ETHEREUM as Chain,
       destChain: Chain.BITCOIN_MAINNET as Chain,
       recipient: 'bc1q_btc_address',
       assetOut: 'BTC' as never,
@@ -130,10 +130,10 @@ describe('useEvmUnstaking', () => {
 
     await result.current.unstake(formData);
 
-    expect(mockSwitchNetwork).toHaveBeenCalledWith(Chain.ETHEREUM_MAINNET);
+    expect(mockSwitchNetwork).toHaveBeenCalledWith(Chain.ETHEREUM);
     expect(mockUnstakeFn).toHaveBeenCalledWith({
       amount: '0.5',
-      sourceChain: Chain.ETHEREUM_MAINNET,
+      sourceChain: Chain.ETHEREUM,
       destChain: Chain.BITCOIN_MAINNET,
       recipient: 'bc1q_btc_address',
       assetOut: 'BTC',
