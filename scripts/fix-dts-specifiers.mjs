@@ -49,9 +49,11 @@ function isRelative(specifier) {
   );
 }
 
-// `.`, `..` and `./dir/` can only name a directory.
+// A specifier ending in `.`, `..` or `/` (`..`, `../.`, `./dir/`) can only
+// name a directory.
 function namesDirectory(specifier) {
-  return specifier === '.' || specifier === '..' || specifier.endsWith('/');
+  const last = specifier.slice(specifier.lastIndexOf('/') + 1);
+  return last === '' || last === '.' || last === '..';
 }
 
 // Same order as bundler resolution: a file wins over a directory index.
