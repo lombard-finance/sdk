@@ -87,7 +87,7 @@ const PATCHED_FLOORS: Record<string, Record<number, string>> = {
   glob: { 9: '14.0.2', 10: '14.0.2', 11: '14.0.2', 13: '14.0.2', 14: '14.0.2' },
   hono: { 4: '4.13.16' },
   'ip-address': { 10: '10.7.4' },
-  minimatch: { 11: '11.0.8' },
+  minimatch: { 11: '11.0.10' },
   pbkdf2: { 3: '3.1.7' },
   qs: { 6: '6.16.1' },
   'react-router': { 7: '7.18.0' },
@@ -178,7 +178,10 @@ describe('patched dependency advisories (medium and low severity)', () => {
     const typedocEntry = requireFromTest.resolve('typedoc');
     const fromTypedoc = createRequire(typedocEntry);
     const { version } = fromTypedoc('minimatch/package.json');
-    expect(atLeast(version, '11.0.8'), `minimatch@${version}`).toBe(true);
+    expect(
+      atLeast(version, PATCHED_FLOORS.minimatch[11]),
+      `minimatch@${version}`,
+    ).toBe(true);
 
     const { glob } = requireFromTest(
       join(dirname(typedocEntry), 'lib/utils/fs.js'),
