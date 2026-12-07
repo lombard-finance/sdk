@@ -48,6 +48,17 @@ describe('patched transitive dependencies', () => {
     }
   });
 
+  it('locks only patched versions of cross-spawn 7 (>= 7.1.1)', () => {
+    // 7.0.x mishandles batch files and quoting on Windows; 7.1.1 is the
+    // first release with every fix.
+    const versions = lockedVersions('cross-spawn');
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) {
+      if (version.split('.')[0] !== '7') continue;
+      expect(atLeast(version, '7.1.1'), `cross-spawn@${version}`).toBe(true);
+    }
+  });
+
   it('parses TOML the way the Anchor workspace loader does', () => {
     const toml = requireFromTest('toml');
     const parsed = toml.parse(
