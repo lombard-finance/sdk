@@ -299,9 +299,9 @@ jobs:
           fail() { echo "::error::$*"; exit 1; }
           EXPECT_TAG="latest"
           [[ "$IN_CHANNEL" == "latest" ]] || EXPECT_TAG="$IN_DIST_TAG"
-          # The registry can take several minutes to serve a new version. Every
+          # The registry can take over five minutes to serve a new version. Every
           # tarball is already published, so all rows share one deadline.
-          DEADLINE=$((SECONDS + 300))
+          DEADLINE=$((SECONDS + 600))
           while IFS=$'\t' read -r _FILE NAME VERSION; do
             while true; do
               SEEN="$(npm view "$NAME@$VERSION" version 2> /dev/null || true)"
