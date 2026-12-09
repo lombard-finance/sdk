@@ -244,5 +244,5 @@ export const EARN_VAULT = {
    * `minimumSecondsToDeadline` or the request reverts with
    * `BoringOnChainQueue__BadDeadline` (LBTC live minimum: 20 days).
    */
-  boringQueueDaysValid: '21',
+  boringQueueDaysValid: '30',
 } as const;

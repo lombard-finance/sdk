@@ -1,3 +1,9 @@
+# 5.11.7
+
+### Changed
+
+- `withdrawEarn({ queue: 'boring' })` files the BoringQueue request with a 30-day validity window (`secondsToDeadline` 2592000, counted from maturity) instead of 21 days. The on-chain minimum is still 20 days.
+
 # 5.11.6
 
 ### Fixed
