@@ -283,7 +283,12 @@ jobs:
             INNER="$(tar -xOzf "$FILE" package/package.json | jq -r '.name + "@" + .version')"
             [[ "$INNER" == "$NAME@$VERSION" ]] || fail "$FILE contains $INNER, expected $NAME@$VERSION"
 
-            if [[ "$IN_CHANNEL" == "canary" ]] && npm view "$NAME@$VERSION" version > /dev/null 2>&1; then
+            # The build job proved this version was unpublished, so a registry copy with
+            # the same integrity is this run's earlier attempt; re-running it is a no-op.
+            REMOTE="$(npm view "$NAME@$VERSION" dist.integrity 2> /dev/null || true)"
+            if [[ -n "$REMOTE" ]]; then
+              LOCAL="sha512-$(openssl dgst -sha512 -binary "$FILE" | base64 -w0)"
+              [[ "$REMOTE" == "$LOCAL" ]] || fail "$NAME@$VERSION is on npm with integrity $REMOTE, expected $LOCAL"
               echo "::notice::$NAME@$VERSION is already on npm from an earlier attempt of this run; skipping"
             else
               echo "Publishing $NAME@$VERSION to dist-tag $TAG_LABEL"
