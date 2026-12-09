@@ -464,7 +464,7 @@ describe('withdrawEarn', () => {
       expect(queueCall.args[0]).toBe(LBTC);
       expect(queueCall.args[1]).toBe(50_000_000n); // 0.5 LBTCv shares
       expect(queueCall.args[2]).toBe(1); // discount bps (within LBTC 0-10 bounds)
-      expect(queueCall.args[3]).toBe(21 * 86_400); // 21 days, >= 20-day on-chain min
+      expect(queueCall.args[3]).toBe(30 * 86_400); // 30 days, >= 20-day on-chain min
     });
 
     it.each([
