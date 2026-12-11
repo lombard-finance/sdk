@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -98,6 +98,7 @@ const PATCHED_FLOORS: Record<string, Record<number, string>> = {
   glob: { 9: '14.0.2', 10: '14.0.2', 11: '14.0.2', 13: '14.0.2', 14: '14.0.2' },
   hono: { 4: '4.13.16' },
   'ip-address': { 10: '10.7.4' },
+  minimatch: { 11: '11.0.10' },
   pbkdf2: { 3: '3.1.7' },
   qs: { 6: '6.16.1' },
   'react-router': { 7: '7.18.0' },
@@ -181,21 +182,37 @@ describe('patched dependency advisories (medium and low severity)', () => {
     );
   });
 
-  it('leaves typedoc a minimatch that still exposes matchOne', () => {
-    // typedoc 0.26 calls Minimatch#matchOne, which minimatch 11 removed, so
-    // the documentation build breaks if its minimatch is forced to 11.
-    const fromTypedoc = createRequire(requireFromTest.resolve('typedoc'));
-    const { Minimatch } = fromTypedoc('minimatch');
-    expect(typeof new Minimatch('src/**').matchOne).toBe('function');
+  it('expands entry-point globs with the patched typedoc on minimatch 11', () => {
+    // typedoc 0.26 walks directories with Minimatch#matchOne, which minimatch
+    // 11 no longer exposes; .yarn/patches swaps in a partial match(). Without
+    // the patch this throws "mini.matchOne is not a function".
+    const typedocEntry = requireFromTest.resolve('typedoc');
+    const fromTypedoc = createRequire(typedocEntry);
+    const { version } = fromTypedoc('minimatch/package.json');
+    expect(
+      atLeast(version, PATCHED_FLOORS.minimatch[11]),
+      `minimatch@${version}`,
+    ).toBe(true);
+
+    const { glob } = requireFromTest(
+      join(dirname(typedocEntry), 'lib/utils/fs.js'),
+    );
+    const packageRoot = join(__dirname, '../../../..');
+    const found: string[] = glob(
+      join(packageRoot, 'src/**/validation/*Security.test.ts'),
+      packageRoot,
+    );
+    expect(found).toContain(
+      join(__dirname, 'transitiveDependencySecurity.test.ts'),
+    );
   });
 
-  it('locks minimatch 9 and 10 only as the copy pinned for typedoc', () => {
-    // Every other consumer is resolved to minimatch 11. The one exception is
-    // the 9.0.9 that typedoc needs, covered by the test above.
+  it('locks no minimatch 9 or 10', () => {
+    // Every consumer, typedoc included, is resolved to minimatch 11.
     const old = lockedVersions('minimatch').filter((version) =>
       ['9', '10'].includes(version.split('.')[0]),
     );
-    expect(old).toEqual(['9.0.9']);
+    expect(old).toEqual([]);
   });
 
   it('locks no react-router 6 or its @remix-run/router core', () => {

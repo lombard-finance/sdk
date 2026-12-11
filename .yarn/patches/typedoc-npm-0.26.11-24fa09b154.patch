@@ -1,0 +1,15 @@
+diff --git a/dist/lib/utils/fs.js b/dist/lib/utils/fs.js
+index a463d321f35f3c715388910149688e641a1445d6..d898daa4a80732705f2e21f7d5e43c7f8dbddb6b 100644
+--- a/dist/lib/utils/fs.js
++++ b/dist/lib/utils/fs.js
+@@ -211,7 +211,9 @@ function glob(pattern, root, options = {}) {
+     };
+     const handleDirectory = (path) => {
+         const childPath = [...dir, path];
+-        if (mini.set.some((row) => mini.matchOne(childPath, row, /* partial */ true))) {
++        // minimatch 11 no longer exposes matchOne. A partial match() tests every
++        // row the same way, but answers through the negation, so undo it.
++        if (mini.match(childPath.join("/"), /* partial */ true) !== mini.negate) {
+             dirs.push(childPath);
+         }
+     };
