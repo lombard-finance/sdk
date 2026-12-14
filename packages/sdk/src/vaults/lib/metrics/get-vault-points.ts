@@ -1,65 +1,27 @@
-import axios from 'axios';
 import { Address } from 'viem';
-
-import { EARN_VAULT } from '../config';
 
 export type GetEarnPointsParameters = {
   /** The account address. */
   account: Address;
 };
 
-const POINTS_URL = 'https://api.veda.tech/points/user/{account}';
-
-type Response = {
-  Response: {
-    [network: string]: {
-      userChainVedaPointsSum: number;
-      vaults: {
-        [vaultAddress: string]: {
-          name: string;
-          timestamp: string;
-          totalPoints: number;
-        };
-      };
-    };
-  };
+export type EarnPoints = {
+  totalPoints: number;
+  pointsBreakdown: Record<string, number>;
 };
+
+export const EARN_POINTS_RETIRED_MESSAGE =
+  'getEarnPoints is no longer supported: the vault points API was retired.';
 
 /**
  * Gets the points earned by specified account in the DeFi vault.
+ *
+ * @deprecated The points API behind this function was retired and rejects
+ * every request. It now throws without making a network call, and will be
+ * removed in the next major version.
  */
-export async function getEarnPoints({ account }: GetEarnPointsParameters) {
-  const vault = EARN_VAULT;
-  const url = POINTS_URL.replace('{account}', account);
-  const { data } = await axios.get<Response>(url, {
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Content-Type': 'application/json',
-    },
-  });
-
-  const vedaPointsBreakdown: Record<string, number> = {};
-  const entries = Object.entries(data.Response);
-  for (const [network, points] of entries) {
-    if (network === 'userTotalVedaPointsSum') continue;
-
-    const vaultPoints = Object.entries(points.vaults).find(
-      ([v]) => v === vault.vaultContract.address,
-    );
-    if (vaultPoints) {
-      const [, data] = vaultPoints;
-      const p = Number.isNaN(data.totalPoints) ? 0 : data.totalPoints;
-      vedaPointsBreakdown[network] = p;
-    }
-  }
-
-  let totalPoints = 0;
-  for (const p of Object.values(vedaPointsBreakdown)) {
-    totalPoints += p;
-  }
-
-  return {
-    totalPoints,
-    pointsBreakdown: vedaPointsBreakdown,
-  };
+export async function getEarnPoints(
+  _params: GetEarnPointsParameters,
+): Promise<EarnPoints> {
+  throw new Error(EARN_POINTS_RETIRED_MESSAGE);
 }

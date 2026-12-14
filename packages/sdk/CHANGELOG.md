@@ -12,6 +12,10 @@ They read `/api/v1/analytics/{address}/apy` and `/api/v1/analytics/{address}/add
 
 Replace `getApy` with `getEstimatedApy`, which reads `/api/v1/analytics/estimated-apy` and returns `{ estimatedApy }`. That is the figure `getApy` returned as `baseApy`, and as `effectiveApy` when called without `account`; with an `account`, `effectiveApy` was a placeholder that changed on every request. `getAdditionalRewards` has no replacement.
 
+## Deprecated
+
+- `getEarnPoints` is deprecated and will be removed in the next major version. The vault points API it read was retired and rejected every request with `401`. The function now rejects with a plain `Error` (`getEarnPoints is no longer supported: the vault points API was retired.`) without making a network call, so code that checked for an HTTP error response will no longer see one. There is no replacement.
+
 # 5.11.7
 
 ### Changed
