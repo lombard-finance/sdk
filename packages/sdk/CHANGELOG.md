@@ -1,3 +1,17 @@
+# 5.12.0
+
+## 🚨 BREAKING CHANGES
+
+### Removed: per-address APY and additional rewards readers
+
+`getApy` and `getAdditionalRewards` are removed from the package root and the `metrics` entry, along with their types (`LbtcApy`, `RewardsDistribution`).
+
+They read `/api/v1/analytics/{address}/apy` and `/api/v1/analytics/{address}/additional-rewards`, which return placeholder figures rather than values computed for the address. Both routes are being removed from the API.
+
+### Migration
+
+Replace `getApy` with `getEstimatedApy`, which reads `/api/v1/analytics/estimated-apy` and returns `{ estimatedApy }`. That is the figure `getApy` returned as `baseApy`, and as `effectiveApy` when called without `account`; with an `account`, `effectiveApy` was a placeholder that changed on every request. `getAdditionalRewards` has no replacement.
+
 # 5.11.7
 
 ### Changed
