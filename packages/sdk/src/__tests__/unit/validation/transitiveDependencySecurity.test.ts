@@ -181,6 +181,34 @@ describe('patched dependency advisories (medium and low severity)', () => {
     );
   });
 
+  it('locks bigint-buffer only as the pure-JS shim', () => {
+    // bigint-buffer 1.1.5 is the last release, and its native binding has no
+    // input checks. The shim keeps the API and validates every argument.
+    const locked = {
+      shim: lockfile.includes(
+        'resolution: "@layerzerolabs/bigint-buffer-shim@npm:',
+      ),
+      original: lockfile.includes('resolution: "bigint-buffer@npm:'),
+    };
+    expect(locked).toEqual({ shim: true, original: false });
+  });
+
+  it('encodes SPL token amounts through the shim', () => {
+    const { PublicKey } = requireFromTest('@solana/web3.js');
+    const { createTransferCheckedInstruction } =
+      requireFromTest('@solana/spl-token');
+    const key = new PublicKey('11111111111111111111111111111111');
+    const maxU64 = 2n ** 64n - 1n;
+    const transfer = (amount: bigint) =>
+      createTransferCheckedInstruction(key, key, key, key, amount, 8);
+
+    expect(Buffer.from(transfer(maxU64).data).toString('hex')).toBe(
+      '0cffffffffffffffff08',
+    );
+    // The old package truncated an amount past u64 and encoded the remainder.
+    expect(() => transfer(maxU64 + 1n)).toThrow(RangeError);
+  });
+
   it('leaves typedoc a minimatch that still exposes matchOne', () => {
     // typedoc 0.26 calls Minimatch#matchOne, which minimatch 11 removed, so
     // the documentation build breaks if its minimatch is forced to 11.
