@@ -59,6 +59,12 @@ describe('patched transitive dependencies', () => {
     }
   });
 
+  it('locks no vue-template-compiler', () => {
+    // Every release is affected and none is patched; it only ever arrived
+    // through vite-plugin-dts 3, which no package builds with.
+    expect(lockedVersions('vue-template-compiler')).toEqual([]);
+  });
+
   it('parses TOML the way the Anchor workspace loader does', () => {
     const toml = requireFromTest('toml');
     const parsed = toml.parse(
