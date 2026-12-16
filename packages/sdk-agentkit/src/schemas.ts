@@ -49,15 +49,6 @@ export const RedeemLbtcToBtcbSchema = z.object({
     .refine((v) => parseFloat(v) < 1000, "Amount must be under 1000 BTC"),
 });
 
-export const DeployToDefiSchema = z.object({
-  amount: z
-    .string()
-    .describe("Amount to deploy in human-readable format (e.g. '0.1')")
-    .refine((v) => /^\d+(\.\d+)?$/.test(v), "Amount must be a numeric string")
-    .refine((v) => parseFloat(v) > 0, "Amount must be positive")
-    .refine((v) => parseFloat(v) < 1000, "Amount must be under 1000 BTC"),
-});
-
 export const ClaimDepositSchema = z.object({
   depositTxHash: z
     .string()

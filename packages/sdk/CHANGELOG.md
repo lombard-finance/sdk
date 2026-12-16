@@ -12,17 +12,15 @@ migrate once.
 
 - **The two network figures a user signs are bounded.** The BTC:LBTC price that turns a deposit into a stake-and-bake permit value fell back to 1 when the ratio route had no LBTC row, signing the raw satoshis, and a price of 0 made `toStakeAndBakePermitValue` return `'Infinity'`. The conversion now throws on a price that is missing, not finite, or outside 0.9 to 1.1. The minting fee was signed as the asset router reported it, zero included on the BTC routes: `signNetworkFee` now refuses a fee that is zero, not a whole number of satoshis, or above 100,000 satoshis (0.001 BTC, about 200 times the mainnet charge), and the BTC and EVM fee ceremonies also refuse a fee above half the deposit, before the wallet is asked.
 
-- **`evm.deploy()` refuses a route its table does not list.** Any asset other than LBTC or BTC.b was deposited as LBTC, and the table listed a Silo-on-Avalanche deploy that approved the Earn vault's address on Avalanche and failed only in `execute()`. The constructor now checks the route and throws `ROUTE_NOT_FOUND` before any read or approval, `prepare()` checks its `protocol` against the same table, and the Silo route is removed. BTC.b, which no deploy route lists, is refused with the rest.
-
 - **Fee-approval challenges can be checked before they are signed.** `signFeeApprovalChallenge` is the fee-approval counterpart of `signPermitChallenge`: it requests the challenge with the token named, checks the challenge type and the digest, pins the document to the request (primary type, struct and domain type, chain, the SDK's own token contract, a fee above zero and at most the one asked for, an expiry after now and no later than asked), signs the exact payload string and verifies it. `assertFeeApprovalPayloadMatches` and `assertPermitPayloadMatches` are exported for a challenge requested through `requestWalletChallenge`, and a mismatch throws `FeeApprovalChallengeMismatchError` or `PermitChallengeMismatchError` naming the field. `FeeApprovalChallengeParams` takes an optional `token`.
 
-- **A withdrawal recipient the transaction cannot pay is refused.** On the LBTC to BTC.b route the burn was sent from `recipient`, so a wallet that also held that address would burn its LBTC; it is now sent from the connected account, and a recipient that is anyone else is refused at `prepare()` and at `execute()`. On the vault route `recipient` was accepted and read nowhere: it is now optional and, when given, must be the connected account.
+- **A withdrawal recipient the transaction cannot pay is refused.** On the LBTC to BTC.b route the burn was sent from `recipient`, so a wallet that also held that address would burn its LBTC; it is now sent from the connected account, and a recipient that is anyone else is refused at `prepare()` and at `execute()`.
 
 - **A wallet token is sent only to the API gateway.** `utils/http` attaches the token from `auth` (or the deprecated `getAuthToken`) only to an https request to one of the environments' gateway hosts, `baseApiUrl` or `baseApiV2Url`. A public request anywhere else goes without one, and the host is not asked for it; a user-scoped request, or one carrying its own `Authorization` header, to any other host is refused before sending with `ErrorCode.INVALID_CONFIGURATION`.
 
 - **A failed request no longer carries the token out in its error.** axios attaches the request config, headers included, to its rejection, and rethrowing it as it came put `Authorization: Bearer <token>` in front of anything that logs, stores or serialises the error. The header is removed from the error's request config, and from the raw request header block Node keeps, before it is rethrown.
 
-- **The Earn vault history reads stay public, as in 5.x.** `getEarnWithdrawals`, its all-chains form and `sdk.api.vaultWithdrawals` send no token and need no `auth`. Their routes are on the BFF, serve any address's history, and do not read a token, so marking them user-scoped refused 5.x callers without `auth` and sent the gateway session to a host that has no use for it. `getLBTCStats`, `getEarnTVL` and `getEarnApy` no longer pass `auth` on either.
+- **`getLBTCStats` sends no token, even when given `auth`.** Its route does not read one, so passing it on only sent the gateway session to a host that has no use for it.
 
 ### Added
 
@@ -43,7 +41,7 @@ migrate once.
 
   What v2 does not carry: `notarizationWaitDur` and `auxVersion` are never set. `Deposit.blockHeight` is set only where the gateway sends a height, and `Unstake.blockHeight` reads `0` where it does not.
 
-- Everything in 5.9.0 through 5.11.2, merged in: Earn withdrawals through the BoringQueue on Base and BSC (`queue: 'boring'`, now the only queue; see Breaking), token EIP-712 domains read from the contracts, wallet-challenge client secrets, and the removal of the Season 1 and Season 2 points readers.
+- Everything in 5.9.0 through 5.11.2, merged in: token EIP-712 domains read from the contracts, wallet-challenge client secrets, and the removal of the Season 1 and Season 2 points readers. The Earn withdrawal changes from those releases are not carried, since the Earn vault functions are removed (see Breaking).
 
 - Everything in 5.4.0 through 5.8.0, merged in. From 5.4.0 and 5.5.0: the configurable stake-and-bake signature expiry, and `signPermitChallenge` — one signature that both proves control of the destination address and authorises the vault spender, with the permit recorded for the claimer at verify time.
 
@@ -80,13 +78,15 @@ migrate once.
 
 ### Breaking
 
-- **Earn withdrawals are filed on the BoringQueue only.** `withdrawEarn` always calls `requestOnChainWithdraw` on the BoringOnChainQueue. Its `queue` option now accepts only `'boring'`, is ignored, and is deprecated for removal, so code that already passes `queue: 'boring'` keeps compiling; `'atomic'` is a type error, and any other value from an untyped caller throws before anything is read or sent. The AtomicQueue it defaulted to no longer fills Bitcoin Earn requests, but it is not paused either, so a request filed there was accepted and then waited, unfilled, until its deadline. `evm.withdraw()` on the vault route read its allowance against the AtomicQueue, approved it, and on a chain without the BTCe wrapper filed there through an internal helper; it now reads, approves and files on the BoringQueue through `withdrawEarn`. `previewWithdrawEarn` checks the allowance against the BoringQueue too. Since the BoringQueue keeps each request apart, filing one never replaces another, so `replaceExisting` is gone from `withdrawEarn` and from `evm.withdraw().prepare()`, along with the guard it switched off (see the entry on a withdrawal discarding the one queued, below).
+- **The Bitcoin Earn vault functions are removed.** The SDK no longer calls the Earn vault from EVM; a consumer that still needs those calls makes them with its own contract calls. Native BTC into Earn through `btc.deploy()` is unchanged. Removed:
+  - `evm.deploy()` and `evm.cancelWithdraw()`, and the vault arm of `evm.withdraw()`, which now throws unless `assetIn` is LBTC or BTC.b.
+  - The `EvmDeploy`, `EvmWithdrawVault` and `EvmCancelWithdraw` classes with their interface, parameter, progress and status types, and the core `EvmDeployStatus` narrowing.
+  - `sdk.api.vaultWithdrawals()` and `VaultWithdrawalsOptions`.
+  - `depositEarn`, `withdrawEarn`, `previewWithdrawEarn`, `cancelEarnWithdrawal`, `wrapToBtce`, `unwrapBtceToLbtcv`, `getEarnPosition`, `getBtceShares`, `getEarnWithdrawals`, `getEarnWithdrawalsAllChains`, `getEarnApy`, `getEarnTVL`, `getEarnMinimumDeposit` and `previewEarnDeposit`, with their parameter and result types.
+  - `EarnWithdrawal`, `EarnWithdrawals`, `EarnWithdrawQueue`, `BoringWithdrawRequest`, `BTCE_VAULT_CHAINS`, `BTCE_VAULT_CONTRACTS`, `BtceVaultChain` and `isBtceVaultChain`.
+  - The `@lombard.finance/sdk/vaults` subpath.
 
-- **Cancelling an Earn withdrawal names the request.** `cancelEarnWithdrawal` defaults to `queue: 'boring'` and needs the `request` struct, which `getEarnWithdrawals` now reports on each open and expired withdrawal; without it, the call throws before sending. `queue: 'atomic'` still cancels a request filed on the AtomicQueue before 6.0.0, which nothing else in the SDK reads any more. `evm.cancelWithdraw()` takes a required `request`, and `prepare()` refuses one filed by an account other than the connected one, which the queue would revert.
-
-- **`getEarnWithdrawals` reads the BoringQueue history.** It and `getEarnWithdrawalsAllChains` read `/sevenseas-api/boring-queue/{network}/{vault}/{account}` in place of `/withdraw-requests/`, whose AtomicQueue history is no longer served. The `EarnWithdrawals` shape is unchanged, with these differences. Requests filed on the AtomicQueue are not reported. `deadline` is the request's `creationTime + secondsToMaturity + secondsToDeadline`. `minPrice` is the locked asset amount over the shares, since the queue stores the pair rather than a price, and is set on every request. `amount` on a fulfilled request is that locked asset amount. Each withdrawal carries `request`, the struct `cancelEarnWithdrawal` takes, and a cancelled one carries `cancelledTimestamp`, `cancelledTxHash` and `cancelledBlockNumber`. The asset's symbol and decimals come from the response, so the chain is asked only about an asset the response does not describe.
-
-- **`getEarnDeposits` and `getEarnDepositsAllChains` are removed**, with `EarnDeposit`, `GetEarnDepositsParameters` and `GetEarnDepositsAllChainsParameters`. The deposit-history route they read is being retired and has no replacement. Earn deposits go through the BTCe wrapper (`depositEarn`), so the wrapper's `Deposit` events on each Earn chain are the record of them.
+- **`getEarnDeposits` and `getEarnDepositsAllChains` are removed**, with `EarnDeposit`, `GetEarnDepositsParameters` and `GetEarnDepositsAllChainsParameters`. The deposit-history route they read is being retired and has no replacement. Earn deposits go through the BTCe wrapper, so the wrapper's `Deposit` events on each Earn chain are the record of them.
 
 - **`getEarnPoints` and `GetEarnPointsParameters` are removed.** The points route it read answers 401 to every request, and the points program behind it has ended, so there is nothing for it to return.
 
@@ -94,7 +94,7 @@ migrate once.
 
   No compatibility alias: a missed call site should be a compile error, and an alias would keep `'veda'` working, which is the thing being removed. 5.x kept this member deliberately, on the grounds that it named a third-party protocol — but its label had always been `'Lombard DeFi Vault'`, so the key named the vendor while the value shown to users named the product. This settles it on the product. `Silo` is unchanged, because there the vendor is what is being selected.
 
-  The value is a registry key only — it is not sent in any request, persisted, or used in a `route` label — so nothing on the wire or on chain moves with it. In particular the EIP-712 `domainName` used to sign a deposit permit is untouched. Names that stay: the `VEDA_VAULT_*` ABIs, which address a third party's contracts; and the "Lombard DeFi Vault Strategy" (BTCoc) under `/strategies`, which is a different product from the Bitcoin Earn vault under `/vaults`.
+  The value is a registry key only — it is not sent in any request, persisted, or used in a `route` label — so nothing on the wire or on chain moves with it. In particular the EIP-712 `domainName` used to sign a deposit permit is untouched. Names that stay: the internal `VEDA_VAULT_SPENDER_ABI`, which addresses a third party's contract; and the "Lombard DeFi Vault Strategy" (BTCoc) under `/strategies`, which is a different product from the Bitcoin Earn vault.
 
 - The nine per-operation event vocabularies are now one. `shared/events.ts` declared the same five events nine times over — `StakeEvent`, `DepositEvent`, `RedeemEvent`, `UnstakeEvent`, `DeployEvent`, `WithdrawEvent`, `BridgeEvent`, `StakeAndDeployEvent`, `DepositAndDeployEvent` — as nine const objects and nine handler-map interfaces with byte-identical members. They collapse to a single `ActionEvent` / `ActionEventMap`.
 
@@ -113,8 +113,6 @@ migrate once.
 - **The asset catalog disagreed with the addresses the actions use.** `ASSET_CATALOG` (read by `getContractInfo`, `sdk.assets` and the chain lists) and `TOKEN_ADDRESSES` (read by the actions) both carry the LBTC and BTC.b deployments, and nothing compared them. On testnet the catalog named a different Sepolia LBTC deployment (`0xc47e…`) from the one the actions use (`0x107F…`), and listed stage's BTC.b token and adapter on Fuji instead of testnet's. On mainnet it omitted LBTC on MegaETH. All three are corrected, and a test now requires every EVM deployment in the address map to be in the catalog at the same address, with the deliberate exceptions named.
 
 - **`IBtcDepositLbtc`, `IBtcDepositBtcb`, `IBtcDeployLbtc` and `IBtcDeployBtcb` named the action classes, not the interfaces the verbs return.** Each BTC action module exports its class and its interface under one name, and the BTC chain barrel re-aliased the bare name, which there is the class. So `const action: IBtcDepositLbtc = sdk.chain.btc.deposit({ assetOut: AssetId.LBTC, … })` failed to compile, the value lacking the class's internal fields. They now resolve to the interfaces, and a type test pins it. Code that only read the action through these names compiles unchanged.
-
-- **A vault withdrawal could silently discard the one already queued.** The AtomicQueue stores one request per account, `userAtomicRequest[user][offer][want]`, and its only entry point is an update, so filing a second request replaced the first and un-queued its shares with no failure. Earlier builds of this branch read the slot first and refused, with `replaceExisting` to override. Withdrawals are now filed on the BoringQueue only, which keeps each request apart, so a second request cannot replace the first and the guard and `replaceExisting` are gone with the AtomicQueue path.
 
 - **`authorize()` reported `READY` on a resumed flow that already held a deposit address.** `READY` means "authorized, address still to be generated". A resume is past that: `prepare()` restores the deposit address and only the signature has lapsed, so re-signing it leaves the action address-ready. It now resolves to `ADDRESS_READY` when an address is held, and to `READY` when one is not.
 
@@ -154,7 +152,7 @@ migrate once.
 
 - **Every action class, interface and param type is renamed, and three ambiguous names are retired rather than reassigned.**
 
-  A verb now dispatches on an asset, so several classes serve one verb — which makes naming a class after a verb a guaranteed collision. Classes carry the verb _and_ the asset arm: `BtcStake` is `BtcDepositLbtc`, `BtcDeposit` is `BtcDepositBtcb`, `EvmUnstake` is `EvmWithdrawLbtc`, `EvmRedeem` is `EvmWithdrawBtcb`, `EvmWithdraw` is `EvmWithdrawVault`, `EvmStake` is `EvmDepositBtcb`, `EvmDeposit` is `EvmClaim`, and the Solana, Sui and Starknet classes follow the same pattern. Each `I*`, `*Params`, `*PrepareParams` and `*Progress` moves with its class.
+  A verb now dispatches on an asset, so several classes serve one verb — which makes naming a class after a verb a guaranteed collision. Classes carry the verb _and_ the asset arm: `BtcStake` is `BtcDepositLbtc`, `BtcDeposit` is `BtcDepositBtcb`, `EvmUnstake` is `EvmWithdrawLbtc`, `EvmRedeem` is `EvmWithdrawBtcb`, `EvmStake` is `EvmDepositBtcb`, `EvmDeposit` is `EvmClaim`, and the Solana, Sui and Starknet classes follow the same pattern. Each `I*`, `*Params`, `*PrepareParams` and `*Progress` moves with its class.
 
   `BtcDeposit`, `EvmDeposit` and `EvmWithdraw` are now owned by nothing. That is deliberate: handing `EvmDeposit` to the BTC.b deposit action would leave a 5.x import compiling while pointing at a different action, and the two take identical parameters. A retired name is a compile error at the import; a reassigned one is a runtime surprise.
 
@@ -257,13 +255,9 @@ migrate once.
 
   It existed, compiled and was tested before this, and was reachable from no entry point — the tests import it by relative path, so nothing noticed. The export-surface snapshot guards against names disappearing, not against a module never being wired up.
 
-  `EvmDeployStatus` is the one member held back. 5.x already exports that name as an alias of `EvmOperationStatus`, and the v6 narrowing describes the same concept with fewer members; exporting both is a duplicate identifier, and silently swapping the meaning would change what a consumer's type admits with no error at their call site. It lands with the EVM classes in stage D as a named breaking change.
+  It carries no `EvmDeployStatus`: that narrowing is removed with `evm.deploy()` (see Breaking).
 
-- `evm.withdraw()` now serves the asset routes as well as the vault exit, absorbing `unstake()` and `redeem()`. **The vault arm is unchanged**, so no existing call moves: a call passing `protocol` behaves exactly as it did in 5.x. The asset arms are new and dispatch on `assetIn` — LBTC burns LBTC for BTC or BTC.b, BTC.b redeems for BTC.
-
-  It is overloaded rather than returning a union, so a caller gets the precisely-typed action. That matters because the arms have different terminals: `EvmWithdrawStatus` carries `completed` and no `queued`, `EvmVaultWithdrawStatus` carries `queued` and no `completed`. Comparing against the wrong one is a compile error instead of a UI reporting an unsettled withdrawal as done — which is what 5.x did, silently.
-
-  The arms are separated on whether `assetIn` is present at all, not on whether `protocol` is: a vault exit burns shares that have no `AssetId`, and that absence is the durable distinction.
+- `evm.withdraw()` now serves the asset routes, absorbing `unstake()` and `redeem()`. It dispatches on `assetIn` — LBTC burns LBTC for BTC or BTC.b, BTC.b redeems for BTC — and is overloaded rather than returning a union, so a caller gets the precisely-typed action. Its 5.x vault arm is removed (see Breaking).
 
 - `evm.claim()`, the new name for what `evm.deposit()` has always done.
 
@@ -277,7 +271,7 @@ migrate once.
 
   An asset with no route throws at the call. Dispatching to a class arbitrarily would fail later instead, inside a flow the caller has already started and possibly after a signature.
 
-- Every action exposes `route`, naming which journey the instance is running. After the merges one class covers several — `BtcDeposit` covers four and `EvmWithdraw` two — so `constructor.name` no longer identifies what failed, which matters because `LogMeta` carries this into `toSentryContext()` during exactly the window partners are filing migration bugs.
+- Every action exposes `route`, naming which journey the instance is running. After the merges one class covers several — `BtcDeposit` covers four — so `constructor.name` no longer identifies what failed, which matters because `LogMeta` carries this into `toSentryContext()` during exactly the window partners are filing migration bugs.
 
   The label is derived from the parameters rather than declared per class, so it cannot drift from the route it describes, and `vaultAsset()` reads a vault's denomination out of `DEFI_REGISTRY` so a protocol added there is labelled without a second edit. An unknown combination throws: a label appears in a log as fact, so guessing one is worse than failing.
 
@@ -312,15 +306,10 @@ migrate once.
 
 - `ActionEvent` and `ActionEventMap` are exported from the package root and from `@lombard.finance/sdk/core`, alongside `StrategyEventHandlerMap` — which `ActionEventMap` must extend and which consumers extending the map need to reference. `WithdrawEvent` and `WithdrawEventMap` are exported for the first time; they were declared but reachable from no entry point, even though `evm.withdraw()` is public.
 - `sdk.chain.btc.stakeAndDeploy()` now rejects an `assetIn` other than `AssetId.BTC` at construction. `assetIn` selects the `DEFI_REGISTRY` entry and therefore the amount-conversion strategy; because `AssetId.LBTC` and `Token.LBTC` are the same string, passing `AssetId.LBTC` silently selected `identity` and authorized the **raw satoshi amount** instead of the ratio-adjusted LBTC amount. Only native BTC is a valid source for this action, so any other value is now an `INVALID_ASSET` error rather than a signature over the wrong figure.
-- `@lombard.finance/sdk/evm` now exports the withdraw and cancel-withdraw types — `IEvmWithdraw`, `IEvmCancelWithdraw`, `EvmWithdrawParams`, `EvmWithdrawPrepareParams`, `EvmWithdrawProgress`, `EvmWithdrawStatus`. They were exported from the package root but never from the `./evm` subpath, so a consumer importing from `@lombard.finance/sdk/evm` could not reach any of them even though `evm.withdraw()` is public.
 
 ### Fixed
 
 - Every api-function now reaches the network through `utils/http`. There were 16 raw `axios.get`/`axios.post` calls across 15 files, while the centralised wrapper — publicly exported from both the package root and `@lombard.finance/sdk/core` — had **zero callers inside the package it ships from**. So the SDK version headers it adds were not actually being sent by any api-function, and there was no single place to attach an auth header. Both are now true.
-
-- `sdk.chain.evm.deploy()` now deposits the asset it was given. `EvmDeployParams.asset` was accepted and never read: `params.asset` appeared zero times in the class and all four call sites hardcoded `Token.LBTC`, so `deploy({ asset: AssetId.BTCb })` resolved cleanly and then deposited **LBTC**. A caller who named one asset got another, with no error. The four literals are replaced by one private accessor deriving the token from `params.asset`, so the sites cannot drift apart again.
-
-  This also means "deploy supports BTC.b" was never true. Adding a `DEFI_REGISTRY` cell for BTC.b would not have made it true on its own, because the class would still have looked up LBTC.
 
 - `sdk.chain.btc.stakeAndDeploy()` no longer throws `INVALID_STATE` on the documented call sequence when a deposit is resumed. `prepare()` can legitimately finish in `ADDRESS_READY` — a returning user whose deposit address and vault signature already exist server-side — but `authorizeDeposit()` rejected that status, and `generateDepositAddress()` asserted `READY` _before_ checking whether it already held an address. Both now accept the resumed state: `authorizeDeposit()` is a no-op (authorization is already complete) and `generateDepositAddress()` returns the held address without a further API call. Callers that guarded on `depositAddress` and returned early were unaffected; callers following the sequence in the SDK's own documentation were not.
 - The same resume path no longer marks itself authorized when the server returns signature _metadata_ without the signature itself. `restoreStakeAndBakeSignature()` intentionally reports `hasSignature: true` when only an expiry is available, which meant `generateDepositAddress()` could post `signature: undefined` to the deposit-address endpoint. A stored signature now requires the signature string to be present; otherwise the action falls through to re-authorization. Note the endpoint does not return `typedData`, so `signatureData` remains absent on this path — unchanged, and accepted by the API.

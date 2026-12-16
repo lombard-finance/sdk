@@ -2,10 +2,9 @@
  * Canonical glossary of Lombard-related on-chain assets.
  *
  * The SDK keeps the source of truth for token addresses (getLbtcContractAddresses,
- * BTCE_VAULT_CONTRACTS, getTokenContractInfo). This module is the agent's
- * structured awareness of *what each asset is conceptually* — which one is
- * yield-bearing, which one is just bridged BTC, which one is the vault share —
- * so the LLM never has to guess and never tells the user "I'm not familiar
+ * getTokenContractInfo). This module is the agent's structured awareness of
+ * *what each asset is conceptually* — which one is yield-bearing, which one is
+ * just bridged BTC — so the LLM never has to guess and never tells the user "I'm not familiar
  * with that token."
  *
  * Anything new added to the SDK that the agent should advertise should be
@@ -13,14 +12,13 @@
  * glossary string is appended to the system prompt at module load.
  */
 import {
-  BTCE_VAULT_CONTRACTS,
   type ChainId,
   Env,
   getLbtcContractAddresses,
 } from '@lombard.finance/sdk';
 
 export interface LombardAsset {
-  /** Canonical short symbol (LBTC, BTC.b, BTCe, ...). */
+  /** Canonical short symbol (LBTC, BTC.b, ...). */
   symbol: string;
   /** Other names the LLM might encounter in conversation. */
   aliases: string[];
@@ -81,19 +79,6 @@ export const LOMBARD_ASSETS: LombardAsset[] = [
     addresses: {},
     notes:
       "Per-chain BTC.b contract addresses are resolved on demand via the SDK's getTokenContractInfo(Token.BTCb, chainId, env). Call get_token_info with chainId+address for verification.",
-  },
-  {
-    symbol: 'BTCe',
-    aliases: ['Bitcoin Earn token', 'Bitcoin Earn vault share', 'BTCE', 'btce'],
-    name: 'Bitcoin Earn vault share (BTCe)',
-    description:
-      'ERC4626 wrapper share token for the Bitcoin Earn vault. Holding BTCe is how users participate in Bitcoin Earn yield; deposits via prepare_deploy_to_vault mint BTCe, withdrawals via prepare_vault_withdrawal burn it.',
-    isLombardIssued: true,
-    isYieldBearing: true,
-    decimals: 8,
-    addresses: { ...BTCE_VAULT_CONTRACTS } as Partial<Record<number, string>>,
-    notes:
-      'BTCe wraps the underlying Veda share (LBTCv) 1:1 today; convertToAssets() is the authoritative conversion if the ratio ever changes.',
   },
 ];
 

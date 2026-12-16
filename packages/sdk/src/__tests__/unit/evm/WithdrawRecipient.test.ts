@@ -5,8 +5,7 @@
  * On the LBTC to BTC.b arm the redeem mints BTC.b to the account that burns
  * the LBTC, and `recipient` used to be passed as that account: the burn was
  * simulated and sent from whatever address the caller typed. A wallet holding
- * that address as well would burn its LBTC. On the vault arm the queue pays
- * the requesting account, and `recipient` was accepted and read nowhere.
+ * that address as well would burn its LBTC.
  */
 
 import { Env } from '@lombard.finance/sdk-common';
@@ -17,21 +16,9 @@ vi.mock('../../../contract-functions', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   redeemToken,
 }));
-// The first chain read the vault arm makes after the recipient check. Reaching
-// it is the assertion that the check passed.
-const { PAST_THE_CHECK } = vi.hoisted(() => ({
-  PAST_THE_CHECK: new Error('reached the first chain read'),
-}));
-vi.mock('../../../clients/public-client', () => ({
-  makePublicClient: () => ({
-    readContract: vi.fn().mockRejectedValue(PAST_THE_CHECK),
-    multicall: vi.fn().mockRejectedValue(PAST_THE_CHECK),
-  }),
-}));
 
 import { EvmWithdrawLbtc } from '../../../chains/evm/actions/withdraw-lbtc/EvmWithdrawLbtc';
-import { EvmWithdrawVault } from '../../../chains/evm/actions/withdraw-vault/EvmWithdrawVault';
-import { AssetId, Chain, DeployProtocol } from '../../../core';
+import { AssetId, Chain } from '../../../core';
 import { ValidationErrorCode } from '../../../shared/errors';
 import { Token } from '../../../tokens/token-addresses';
 import { createChainActionHarness } from '../../harness/createChainActionHarness';
@@ -107,30 +94,5 @@ describe('EvmWithdrawLbtc, LBTC to BTC.b', () => {
       code: ValidationErrorCode.INVALID_PARAMETER,
     });
     expect(redeemToken).not.toHaveBeenCalled();
-  });
-});
-
-describe('EvmWithdrawVault', () => {
-  function vaultWithdraw(recipient?: string) {
-    return new EvmWithdrawVault(harness().ctx, {
-      protocol: DeployProtocol.BitcoinEarn,
-      sourceChain: Chain.ETHEREUM,
-      ...(recipient ? { recipient } : {}),
-    });
-  }
-
-  it('refuses a recipient other than the connected account', async () => {
-    await expect(
-      vaultWithdraw(SOMEONE_ELSE).prepare({ amount: '0.01' }),
-    ).rejects.toMatchObject({ code: ValidationErrorCode.INVALID_PARAMETER });
-  });
-
-  it.each([
-    ['without a recipient', undefined],
-    ['with the connected account as recipient', CONNECTED],
-  ])('gets past the recipient check %s', async (_label, recipient) => {
-    await expect(
-      vaultWithdraw(recipient).prepare({ amount: '0.01' }),
-    ).rejects.toThrow(PAST_THE_CHECK.message);
   });
 });

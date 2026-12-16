@@ -57,11 +57,6 @@ const WRITES = [
     (p: LombardActionProvider, w: WalletArg) =>
       p.redeemLbtcToBtcb(w, { amount: '0.1' }),
   ],
-  [
-    'deploy_to_earn',
-    (p: LombardActionProvider, w: WalletArg) =>
-      p.deployToDefi(w, { amount: '0.1' }),
-  ],
 ] as const;
 
 const wallet = () => walletOn('ethereum-mainnet') as unknown as WalletArg;
@@ -231,7 +226,7 @@ describe('a contradictory write policy', () => {
  */
 describe('checkWriteAllowed', () => {
   const request: WriteConfirmationRequest = {
-    action: 'deploy_to_earn',
+    action: 'redeem_lbtc_to_btcb',
     chainId: 1,
     account: '0x742d35Cc6634C0532925a3b844Bc9e7595f2bD18',
     amount: '0.1',

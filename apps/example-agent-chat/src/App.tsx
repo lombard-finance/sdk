@@ -57,9 +57,9 @@ export function App() {
             example={`"Check my deposit status"`}
           />
           <FeatureCard
-            title="Yield Strategies"
-            description="Browse DeFi vaults with APY and TVL, then deploy LBTC for extra yield."
-            example={`"Show available strategies"`}
+            title="DeFi Opportunities"
+            description="Browse LBTC and BTC.b opportunities across DeFi protocols."
+            example={`"Where can I use my LBTC?"`}
           />
           <FeatureCard
             title="Unstake & Redeem"

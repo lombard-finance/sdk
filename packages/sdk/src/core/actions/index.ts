@@ -44,7 +44,6 @@ export type {
   BtcDepositStatus,
   EvmCancelWithdrawStatus,
   EvmClaimStatus,
-  EvmDeployStatus,
   EvmDepositStatus,
   EvmVaultWithdrawStatus,
   EvmWithdrawStatus,

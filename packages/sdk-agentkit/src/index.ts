@@ -16,7 +16,6 @@ export {
 } from "./networks";
 export {
   ClaimDepositSchema,
-  DeployToDefiSchema,
   GetBtcbBalanceSchema,
   GetDepositStatusSchema,
   GetLbtcBalanceSchema,

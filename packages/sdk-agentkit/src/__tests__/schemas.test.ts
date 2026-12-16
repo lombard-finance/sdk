@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   ClaimDepositSchema,
-  DeployToDefiSchema,
   GetBtcbBalanceSchema,
   GetDepositStatusSchema,
   GetLbtcBalanceSchema,
@@ -127,22 +126,6 @@ describe("RedeemLbtcToBtcbSchema", () => {
 
   it("rejects missing amount", () => {
     const result = RedeemLbtcToBtcbSchema.safeParse({});
-    expect(result.success).toBe(false);
-  });
-});
-
-describe("DeployToDefiSchema", () => {
-  it("accepts valid deployment", () => {
-    const result = DeployToDefiSchema.safeParse({
-      amount: "0.5",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects negative amount", () => {
-    const result = DeployToDefiSchema.safeParse({
-      amount: "-1",
-    });
     expect(result.success).toBe(false);
   });
 });

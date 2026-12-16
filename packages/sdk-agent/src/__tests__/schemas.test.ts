@@ -7,8 +7,6 @@ import {
   BalanceZod,
   ClaimDepositSchema,
   ClaimDepositZod,
-  DeployToVaultSchema,
-  DeployToVaultZod,
   DepositBtcSchema,
   DepositBtcZod,
   ExchangeRateSchema,
@@ -21,8 +19,6 @@ import {
   LbtcToBtcZod,
   StakeSchema,
   StakeZod,
-  StrategiesSchema,
-  StrategiesZod,
 } from "../schemas";
 
 // ─── Zod schema validation tests ─────────────────────────────────────
@@ -142,24 +138,6 @@ describe("LbtcToBtcbZod", () => {
   });
 });
 
-describe("DeployToVaultZod", () => {
-  it("accepts valid deploy params", () => {
-    const result = DeployToVaultZod.safeParse({
-      amount: "1.5",
-      chainId: 1,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects negative amount", () => {
-    const result = DeployToVaultZod.safeParse({
-      amount: "-1",
-      chainId: 1,
-    });
-    expect(result.success).toBe(false);
-  });
-});
-
 describe("ExchangeRateZod", () => {
   it("accepts empty object (chainId is optional)", () => {
     const result = ExchangeRateZod.safeParse({});
@@ -168,18 +146,6 @@ describe("ExchangeRateZod", () => {
 
   it("accepts with chainId", () => {
     const result = ExchangeRateZod.safeParse({ chainId: 1 });
-    expect(result.success).toBe(true);
-  });
-});
-
-describe("StrategiesZod", () => {
-  it("accepts empty object (chainId is optional)", () => {
-    const result = StrategiesZod.safeParse({});
-    expect(result.success).toBe(true);
-  });
-
-  it("accepts with chainId", () => {
-    const result = StrategiesZod.safeParse({ chainId: 8453 });
     expect(result.success).toBe(true);
   });
 });
@@ -222,13 +188,6 @@ describe("LbtcToBtcbSchema (JSON Schema)", () => {
   });
 });
 
-describe("DeployToVaultSchema (JSON Schema)", () => {
-  it("requires amount and chainId", () => {
-    expect(DeployToVaultSchema.required).toContain("amount");
-    expect(DeployToVaultSchema.required).toContain("chainId");
-  });
-});
-
 describe("BalanceSchema (JSON Schema)", () => {
   it("has address and chainId properties", () => {
     expect(BalanceSchema.type).toBe("object");
@@ -236,13 +195,6 @@ describe("BalanceSchema (JSON Schema)", () => {
     expect(BalanceSchema.properties).toHaveProperty("chainId");
     expect(BalanceSchema.required).toContain("address");
     expect(BalanceSchema.required).toContain("chainId");
-  });
-});
-
-describe("StrategiesSchema (JSON Schema)", () => {
-  it("has optional chainId", () => {
-    expect(StrategiesSchema.type).toBe("object");
-    expect(StrategiesSchema.properties).toHaveProperty("chainId");
   });
 });
 

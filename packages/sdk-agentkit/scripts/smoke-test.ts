@@ -53,12 +53,11 @@ async function main() {
   }
   console.log();
 
-  // 4. Verify our 10 actions are all present
+  // 4. Verify our 9 actions are all present
   const lombardActions = [
     "stake_btcb_to_lbtc",
     "unstake_lbtc_to_btc",
     "redeem_lbtc_to_btcb",
-    "deploy_to_earn",
     "claim_lbtc_deposit",
     "get_lbtc_balance",
     "get_btcb_balance",

@@ -15,7 +15,7 @@ import {
   useConnection,
 } from '../../stories/hooks/useConnection';
 import useQuery from '../../stories/hooks/useQuery';
-import { EARN_VAULT } from '../../vaults/lib/config';
+import { EARN_VAULT_SPENDER_CONTRACTS } from '../../vaults/lib/config';
 import { approveLBTC, IApproveLBTCParams } from './approveLBTC';
 
 const meta = {
@@ -33,7 +33,7 @@ type Story = StoryObj<typeof meta>;
 export const WithParams: Story = {
   args: {
     chainId: ChainId.sepolia,
-    spender: EARN_VAULT.spenderContracts[ChainId.sepolia]?.address,
+    spender: EARN_VAULT_SPENDER_CONTRACTS[ChainId.sepolia].address,
     amount: 0.00001,
     env: Env.stage,
   },

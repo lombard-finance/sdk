@@ -16,9 +16,8 @@ import { AssetId } from '../assets/types';
 /**
  * Which journey an action instance is running.
  *
- * After the merges one class covers several journeys — `BtcDepositBtcb` covers four
- * and `EvmWithdrawVault` covers two — so `constructor.name` no longer identifies
- * what failed. `LogMeta` carries this into `toSentryContext()` for the same
+ * After the merges one class covers several journeys — `BtcDepositBtcb` covers
+ * four — so `constructor.name` no longer identifies what failed. `LogMeta` carries this into `toSentryContext()` for the same
  * reason: without it, every log line loses the ability to say which journey
  * broke, during exactly the window partners are filing migration bugs.
  */
@@ -194,10 +193,9 @@ export function deriveRouteLabel(params: RouteLabelParams): RouteLabel {
 /**
  * Which asset a protocol's vault is denominated in.
  *
- * A vault exit names no asset in its parameters — `EvmWithdrawVaultParams` carries
- * only a protocol and a chain — so the label has to come from the registry
- * rather than from the call. Reading it here means a protocol added to
- * `DEFI_REGISTRY` is labelled without a second edit.
+ * A vault exit names no asset, only a protocol and a chain, so the label has
+ * to come from the registry rather than from the call. Reading it here means a
+ * protocol added to `DEFI_REGISTRY` is labelled without a second edit.
  *
  * Bitcoin Earn holds both a real LBTC key and the virtual `'BTC'` one used for
  * conversion; the virtual key is skipped, since it names an input denomination

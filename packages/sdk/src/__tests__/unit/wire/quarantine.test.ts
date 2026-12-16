@@ -36,8 +36,6 @@ const SRC = join(__dirname, '../../..');
 const COLLIDING_ABI_METHODS = [
   // LBTC vaults and the BTC.b wrapper both expose ERC-4626-style `deposit`.
   'deposit',
-  // ERC-4626 `withdraw`, and the Earn vault's own withdraw.
-  'withdraw',
   // The LBTC burn path. `redeem` is also the legacy spelling kept for older
   // deployments, so both call sites matter.
   'redeem',

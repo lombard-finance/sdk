@@ -6,11 +6,9 @@ import {
   getExchangeRate,
   getDepositStatusTool,
   getUnstakeStatusTool,
-  getStrategies,
   getDepositBtcAddress,
   prepareStake,
   prepareUnstake,
-  prepareDeployToVault,
 } from "@lombard.finance/sdk-agent";
 
 const SKIP = !process.env.ENABLE_E2E;
@@ -93,19 +91,6 @@ describe.skipIf(SKIP)("E2E: sdk-agent-tools on Sepolia", () => {
     });
   });
 
-  describe("get_strategies", () => {
-    it("returns strategy list", async () => {
-      // Queries mainnet (prod) regardless of chainId param
-      const result = await getStrategies.execute({});
-      expect(result).toHaveProperty("strategies");
-      expect(Array.isArray(result.strategies)).toBe(true);
-      if (result.strategies.length > 0) {
-        expect(result.strategies[0]).toHaveProperty("vault");
-        expect(result.strategies[0]).toHaveProperty("apy");
-      }
-    });
-  });
-
   describe("get_deposit_btc_address", () => {
     it("returns a BTC deposit address or a not-found message", async () => {
       const result = await getDepositBtcAddress.execute({
@@ -144,18 +129,6 @@ describe.skipIf(SKIP)("E2E: sdk-agent-tools on Sepolia", () => {
       });
       expect(result).toHaveProperty("action", "sdk_execute");
       expect(result).toHaveProperty("method", "evm.unstake");
-    });
-  });
-
-  describe("prepare_deploy_to_vault", () => {
-    it("returns vault deploy transaction params", async () => {
-      const result = await prepareDeployToVault.execute({
-        amount: "0.001",
-        protocol: "bitcoinEarn",
-        chainId: SEPOLIA_CHAIN_ID,
-      });
-      expect(result).toHaveProperty("action", "sdk_execute");
-      expect(result).toHaveProperty("method", "evm.deploy");
     });
   });
 });

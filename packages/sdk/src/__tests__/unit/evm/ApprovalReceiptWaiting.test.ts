@@ -73,7 +73,7 @@ vi.mock('../../../utils/transaction-executor', () => ({
   executeContractTransaction: vi.fn(),
 }));
 
-// Mock token info for approveToken and vault ops
+// Mock token info for approveToken
 // fromBaseDenomination maps '0' -> BigNumber(0) to ensure allowance=0 triggers approval
 vi.mock('../../../tokens/tokens', () => ({
   getTokenInfo: vi.fn().mockResolvedValue({
@@ -142,71 +142,6 @@ describe('Approval Receipt Waiting', () => {
       }),
   });
 
-  describe('EvmWithdrawVault.approve()', () => {
-    it('should wait for transaction receipt after sending approval tx', async () => {
-      const { evmWithdraw } =
-        await import('../../../chains/evm/actions/withdraw-vault');
-      const { createTestConfig } =
-        await import('../../helpers/createTestConfig');
-      const { Chain } = await import('../../../core');
-
-      const config = createTestConfig({
-        env: Env.prod,
-        providers: { evm: () => createMockProvider() },
-      });
-
-      const withdraw = evmWithdraw(config, {
-        sourceChain: Chain.ETHEREUM,
-        protocol: 'bitcoinEarn',
-        recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-      });
-
-      await withdraw.prepare({ amount: '0.1' });
-      expect(withdraw.needsApproval).toBe(true);
-
-      await withdraw.approve();
-
-      expect(mockWriteContract).toHaveBeenCalled();
-      expect(mockTxExecutorWaitForReceipt).toHaveBeenCalledWith(
-        mockPublicClient,
-        '0xmocktxhash',
-        'vault share approval',
-      );
-      expect(withdraw.needsApproval).toBe(false);
-    });
-
-    it('should set error state when receipt waiting fails', async () => {
-      const { evmWithdraw } =
-        await import('../../../chains/evm/actions/withdraw-vault');
-      const { createTestConfig } =
-        await import('../../helpers/createTestConfig');
-      const { Chain } = await import('../../../core');
-
-      const config = createTestConfig({
-        env: Env.prod,
-        providers: { evm: () => createMockProvider() },
-      });
-
-      const withdraw = evmWithdraw(config, {
-        sourceChain: Chain.ETHEREUM,
-        protocol: 'bitcoinEarn',
-        recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-      });
-
-      await withdraw.prepare({ amount: '0.1' });
-      expect(withdraw.needsApproval).toBe(true);
-
-      // Now make the receipt wait fail
-      mockTxExecutorWaitForReceipt.mockRejectedValue(
-        new Error('Transaction reverted'),
-      );
-
-      // approve() re-throws after setting error state
-      await expect(withdraw.approve()).rejects.toThrow('Transaction reverted');
-      expect(withdraw.error).toBeTruthy();
-    });
-  });
-
   describe('EvmDepositBtcb.approve()', () => {
     it('should wait for transaction receipt after approveToken call', async () => {
       const { evmStake } =
@@ -246,49 +181,6 @@ describe('Approval Receipt Waiting', () => {
           'BTC.b approval',
         );
       }
-    });
-  });
-
-  describe('Receipt waiting order', () => {
-    it('should wait for receipt BEFORE marking approval as complete', async () => {
-      const callOrder: string[] = [];
-
-      mockWriteContract.mockImplementation(async () => {
-        callOrder.push('writeContract');
-        return '0xmocktxhash';
-      });
-
-      mockTxExecutorWaitForReceipt.mockImplementation(async () => {
-        callOrder.push('waitForTransactionReceipt');
-        return {
-          status: 'success',
-          transactionHash: '0xmocktxhash',
-          blockNumber: 1n,
-          gasUsed: 21000n,
-        };
-      });
-
-      const { evmWithdraw } =
-        await import('../../../chains/evm/actions/withdraw-vault');
-      const { createTestConfig } =
-        await import('../../helpers/createTestConfig');
-      const { Chain } = await import('../../../core');
-
-      const config = createTestConfig({
-        env: Env.prod,
-        providers: { evm: () => createMockProvider() },
-      });
-
-      const withdraw = evmWithdraw(config, {
-        sourceChain: Chain.ETHEREUM,
-        protocol: 'bitcoinEarn',
-        recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-      });
-
-      await withdraw.prepare({ amount: '0.1' });
-      await withdraw.approve();
-
-      expect(callOrder).toEqual(['writeContract', 'waitForTransactionReceipt']);
     });
   });
 });

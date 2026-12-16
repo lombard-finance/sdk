@@ -14,13 +14,7 @@ exports[`v5 to v6 interface conformance > reports the remaining gap per class 1`
   "BtcDepositLbtc": [
     "monitor",
   ],
-  "EvmCancelWithdraw": [
-    "monitor",
-  ],
   "EvmClaim": [
-    "monitor",
-  ],
-  "EvmDeploy": [
     "monitor",
   ],
   "EvmDepositBtcb": [
@@ -30,9 +24,6 @@ exports[`v5 to v6 interface conformance > reports the remaining gap per class 1`
     "monitor",
   ],
   "EvmWithdrawLbtc": [
-    "monitor",
-  ],
-  "EvmWithdrawVault": [
     "monitor",
   ],
   "SolanaDepositBtcb": [

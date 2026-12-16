@@ -1,4 +1,4 @@
-import { type BoringWithdrawRequest, ChainId } from "@lombard.finance/sdk";
+import { ChainId } from "@lombard.finance/sdk";
 import { useState } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
 
@@ -16,10 +16,7 @@ const METHOD_LABELS = {
   "evm.stake": "Stake",
   "evm.unstake": "Unstake",
   "evm.redeemBtcb": "Redeem BTC.b for BTC",
-  "evm.deploy": "Deploy to Vault",
   "evm.claimDeposit": "Claim Deposit",
-  "evm.withdrawFromVault": "Withdraw from Vault",
-  "evm.cancelWithdrawal": "Cancel Vault Withdrawal",
   "btc.generateDepositAddress": "Generate BTC Deposit Address (LBTC)",
   "btc.generateBtcbDepositAddress": "Generate BTC Deposit Address (BTC.b)",
   "morpho.supplyCollateral": "Supply Collateral to Morpho",
@@ -241,19 +238,6 @@ export function TransactionPrompt({
       let hash: string;
 
       switch (method as MethodName) {
-        case "evm.deploy": {
-          const { depositEarn, Token } = await import("@lombard.finance/sdk");
-          hash = await depositEarn({
-            amount: params.amount as string,
-            approve: true,
-            token: Token.LBTC,
-            account: address,
-            chainId: sdkChainId,
-            provider,
-            env,
-          });
-          break;
-        }
         case "evm.stake": {
           const { depositToken, Token } = await import("@lombard.finance/sdk");
           hash = await depositToken({
@@ -313,31 +297,6 @@ export function TransactionPrompt({
           hash = await claimLBTC({
             data: params.rawPayload as string,
             proofSignature: params.proofSignature as string,
-            account: address,
-            chainId: sdkChainId,
-            provider,
-            env,
-          });
-          break;
-        }
-        case "evm.withdrawFromVault": {
-          const { withdrawEarn } = await import("@lombard.finance/sdk");
-          const result = await withdrawEarn({
-            amount: params.amount as string,
-            account: address,
-            chainId: sdkChainId,
-            provider,
-            env,
-          });
-          hash = result.queueTxHash;
-          break;
-        }
-        case "evm.cancelWithdrawal": {
-          const { cancelEarnWithdrawal } = await import(
-            "@lombard.finance/sdk"
-          );
-          hash = await cancelEarnWithdrawal({
-            request: params.request as BoringWithdrawRequest,
             account: address,
             chainId: sdkChainId,
             provider,

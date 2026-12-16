@@ -87,15 +87,14 @@ describe('evm.withdraw', () => {
     expect(action.constructor.name).toBe('EvmWithdrawBtcb');
   });
 
-  it('types a vault exit as a withdraw', () => {
-    const action = evm.withdraw({
-      protocol: 'bitcoinEarn' as never,
-      sourceChain: Chain.ETHEREUM,
-      recipient: '0x1111111111111111111111111111111111111111',
-    });
-
-    assertExact<typeof action, IEvmWithdrawLbtc>(false as never);
-    expect(action.constructor.name).toBe('EvmWithdrawVault');
+  it('refuses a vault exit, which has no arm', () => {
+    expect(() =>
+      evm.withdraw({
+        protocol: 'bitcoinEarn',
+        sourceChain: Chain.ETHEREUM,
+        recipient: '0x1111111111111111111111111111111111111111',
+      } as never),
+    ).toThrow(/Cannot withdraw undefined on EVM/);
   });
 
   /**

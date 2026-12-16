@@ -1,4 +1,3 @@
-import BigNumber from "bignumber.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -6,25 +5,19 @@ import {
   checkFeeAuthorization,
   getBalance,
   getDepositBtcAddress,
-  getEarnPositions,
-  getEarnStrategiesTool,
   getExchangeRate,
   getLbtcApy,
   getTokenInfo,
   prepareBtcbToLbtcStake,
   prepareBtcToBtcbDeposit,
   prepareBtcToLbtcDeposit,
-  prepareCancelEarnWithdrawal,
   prepareClaimLbtcDeposit,
-  prepareEarnDeposit,
-  prepareEarnWithdrawal,
   prepareLbtcToBtc,
   prepareLbtcToBtcb,
   prepareRedeemBtcb,
   toolsByName,
 } from "../tools";
 
-const mockGetEarnWithdrawals = vi.fn();
 const mockGetNetworkFeeSignature = vi.fn();
 
 vi.mock("@lombard.finance/sdk", async () => {
@@ -40,49 +33,16 @@ vi.mock("@lombard.finance/sdk", async () => {
       exchangeRate: 1,
       minAmount: 100000,
     }),
-    getEarnWithdrawals: (params: unknown) => mockGetEarnWithdrawals(params),
     getNetworkFeeSignature: (params: unknown) =>
       mockGetNetworkFeeSignature(params),
   };
 });
-
-function withdrawalsResponse(open: number) {
-  return {
-    open: Array.from({ length: open }).map((_, i) => ({
-      shareAmount: new BigNumber(100 * (i + 1)),
-      deadline: 1_900_000_000 + i,
-      timestamp: 1_800_000_000 + i,
-      txHash: `0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa${i.toString().padStart(4, "0")}`,
-      blockNumber: 12_000_000 + i,
-      request: {
-        nonce: 400 + i,
-        user: "0x1234567890abcdef1234567890abcdef12345678",
-        assetOut: "0x8236a87084f8B84306f72007F36F2618A5634494",
-        amountOfShares: 100 * (i + 1),
-        amountOfAssets: 102 * (i + 1),
-        creationTime: 1_800_000_000 + i,
-        secondsToMaturity: 3600,
-        secondsToDeadline: 1_728_000,
-      },
-    })),
-    fulfilled: [],
-    cancelled: [],
-    expired: [],
-  };
-}
 
 describe("getBalance", () => {
   it("has correct name and schema", () => {
     expect(getBalance.name).toBe("get_balance");
     expect(getBalance.parameters).toHaveProperty("properties");
     expect(typeof getBalance.execute).toBe("function");
-  });
-});
-
-describe("getEarnStrategiesTool", () => {
-  it("has correct name and schema", () => {
-    expect(getEarnStrategiesTool.name).toBe("get_earn_strategies");
-    expect(typeof getEarnStrategiesTool.execute).toBe("function");
   });
 });
 
@@ -188,14 +148,6 @@ describe("getLbtcApy", () => {
   });
 });
 
-describe("getEarnPositions", () => {
-  it("has correct name and schema", () => {
-    expect(getEarnPositions.name).toBe("get_earn_positions");
-    expect(getEarnPositions.parameters).toHaveProperty("properties");
-    expect(typeof getEarnPositions.execute).toBe("function");
-  });
-});
-
 describe("prepareClaimLbtcDeposit", () => {
   it("has correct name and schema", () => {
     expect(prepareClaimLbtcDeposit.name).toBe("prepare_claim_lbtc_deposit");
@@ -205,23 +157,19 @@ describe("prepareClaimLbtcDeposit", () => {
 });
 
 describe("allTools", () => {
-  it("has 31 entries", () => {
-    expect(allTools).toHaveLength(31);
+  it("has 25 entries", () => {
+    expect(allTools).toHaveLength(25);
   });
 
   it("contains all expected tools including new ones", () => {
     const names = allTools.map((t) => t.name);
     expect(names).toContain("get_balance");
-    expect(names).toContain("get_earn_strategies");
     expect(names).toContain("get_deposit_btc_address");
     expect(names).toContain("check_fee_authorization");
     expect(names).toContain("prepare_btc_to_lbtc_deposit");
     expect(names).toContain("prepare_btc_to_btcb_deposit");
     expect(names).toContain("get_lbtc_apy");
-    expect(names).toContain("get_earn_positions");
     expect(names).toContain("prepare_claim_lbtc_deposit");
-    expect(names).toContain("prepare_earn_withdrawal");
-    expect(names).toContain("prepare_cancel_earn_withdrawal");
     expect(names).toContain("get_morpho_lbtc_markets");
     expect(names).toContain("prepare_morpho_supply_collateral");
     expect(names).toContain("prepare_morpho_borrow");
@@ -234,8 +182,21 @@ describe("allTools", () => {
     expect(names).toContain("prepare_lbtc_to_btcb");
     expect(names).toContain("prepare_redeem_btcb");
     expect(names).toContain("get_redemption_status");
-    expect(names).toContain("get_earn_withdrawals");
     expect(names).toContain("get_positions_summary");
+  });
+
+  it("no longer offers the Bitcoin Earn tools", () => {
+    const names = allTools.map((t) => t.name);
+    for (const retired of [
+      "get_earn_strategies",
+      "prepare_earn_deposit",
+      "prepare_earn_withdrawal",
+      "prepare_cancel_earn_withdrawal",
+      "get_earn_positions",
+      "get_earn_withdrawals",
+    ]) {
+      expect(names).not.toContain(retired);
+    }
   });
 
   it("each tool has name, description, parameters, schema, and execute", () => {
@@ -267,12 +228,10 @@ describe("toolsByName", () => {
 
   it("contains new tools", () => {
     expect(toolsByName).toHaveProperty("get_balance");
-    expect(toolsByName).toHaveProperty("get_earn_strategies");
     expect(toolsByName).toHaveProperty("get_deposit_btc_address");
     expect(toolsByName).toHaveProperty("check_fee_authorization");
     expect(toolsByName).toHaveProperty("prepare_btc_to_lbtc_deposit");
     expect(toolsByName).toHaveProperty("get_lbtc_apy");
-    expect(toolsByName).toHaveProperty("get_earn_positions");
     expect(toolsByName).toHaveProperty("prepare_claim_lbtc_deposit");
     expect(toolsByName).toHaveProperty("get_morpho_lbtc_markets");
     expect(toolsByName).toHaveProperty("prepare_morpho_supply_collateral");
@@ -374,27 +333,6 @@ describe("prepare_* tools: validate-first contract", () => {
       expect(result).toMatchObject({ valid: true, method: "evm.btcbToLbtc" });
     });
   });
-
-  describe("prepareEarnDeposit / prepareEarnWithdrawal", () => {
-    it("deploy returns valid:false on zero amount", async () => {
-      const result = await prepareEarnDeposit.execute({ amount: "0", chainId: 1 });
-      expect(result).toMatchObject({ valid: false });
-    });
-
-    it("deploy returns valid:true on positive amount", async () => {
-      const result = await prepareEarnDeposit.execute({ amount: "0.1", chainId: 1 });
-      expect(result).toMatchObject({ valid: true, method: "evm.earnDeposit" });
-    });
-
-    it("withdrawal returns valid:false on negative-looking amount", async () => {
-      const result = await prepareEarnWithdrawal.execute({
-        amount: "-0.5",
-        address: "0x1234567890abcdef1234567890abcdef12345678",
-        chainId: 1,
-      });
-      expect(result).toMatchObject({ valid: false });
-    });
-  });
 });
 
 // ─── Truncation guard: prepare_btc_to_lbtc_deposit emits the full address ───
@@ -443,141 +381,14 @@ describe("prepareBtcToBtcbDeposit", () => {
   });
 });
 
-// ─── prepare_earn_withdrawal ──────────────────────────────────────────
-
-const TEST_ADDR = "0x1234567890abcdef1234567890abcdef12345678";
-
-describe("prepare_earn_withdrawal", () => {
-  beforeEach(() => {
-    mockGetEarnWithdrawals.mockReset();
-  });
-
-  // The BoringQueue keeps each request apart, so an open one is no reason
-  // to refuse another, and there is nothing to look up first.
-  it("prepares a withdrawal while another is open, without looking it up", async () => {
-    mockGetEarnWithdrawals.mockResolvedValue(withdrawalsResponse(1));
-
-    const result = await prepareEarnWithdrawal.execute({
-      amount: "0.5",
-      address: TEST_ADDR,
-      chainId: 1,
-    });
-
-    expect(result).toMatchObject({
-      valid: true,
-      method: "evm.earnWithdrawal",
-      params: { amount: "0.5", chainId: 1 },
-    });
-    expect(mockGetEarnWithdrawals).not.toHaveBeenCalled();
-  });
-});
-
-// ─── prepare_cancel_earn_withdrawal ─────────────────────────────────────
-
-describe("prepare_cancel_earn_withdrawal", () => {
-  beforeEach(() => {
-    mockGetEarnWithdrawals.mockReset();
-  });
-
-  it("refuses with valid:false when there is no active withdrawal to cancel", async () => {
-    mockGetEarnWithdrawals.mockResolvedValue(withdrawalsResponse(0));
-
-    const result = await prepareCancelEarnWithdrawal.execute({
-      address: TEST_ADDR,
-      chainId: 1,
-    });
-
-    expect(result).toMatchObject({ valid: false });
-    if ("valid" in result && result.valid === false) {
-      expect(result.errors.join(" ")).toMatch(/No active withdrawal/i);
-    }
-  });
-
-  it("returns the cancel tx with the request the queue needs", async () => {
-    mockGetEarnWithdrawals.mockResolvedValue(withdrawalsResponse(1));
-
-    const result = await prepareCancelEarnWithdrawal.execute({
-      address: TEST_ADDR,
-      chainId: 1,
-    });
-
-    expect(result).toMatchObject({
-      valid: true,
-      action: "sdk_execute",
-      method: "evm.cancelEarnWithdrawal",
-      params: { chainId: 1, request: { nonce: 400 } },
-    });
-    if ("valid" in result && result.valid === true) {
-      expect(result.description).toContain("100"); // shareAmount
-      expect(result.description).toMatch(/0xaaaaaaaa/); // txHash prefix
-      expect(result.description).toMatch(/Cancel pending Bitcoin Earn/i);
-    }
-  });
-
-  it("asks which one when several are cancellable", async () => {
-    mockGetEarnWithdrawals.mockResolvedValue(withdrawalsResponse(2));
-
-    const result = await prepareCancelEarnWithdrawal.execute({
-      address: TEST_ADDR,
-      chainId: 1,
-    });
-
-    expect(result).toMatchObject({ valid: false, missing: ["txHash"] });
-  });
-
-  it("cancels the one named by txHash", async () => {
-    const data = withdrawalsResponse(2);
-    mockGetEarnWithdrawals.mockResolvedValue(data);
-
-    const result = await prepareCancelEarnWithdrawal.execute({
-      address: TEST_ADDR,
-      chainId: 1,
-      txHash: data.open[1].txHash,
-    });
-
-    expect(result).toMatchObject({
-      valid: true,
-      params: { request: { nonce: 401 } },
-    });
-  });
-
-  it("counts an expired withdrawal as cancellable, since its shares wait in the queue", async () => {
-    const data = withdrawalsResponse(1);
-    mockGetEarnWithdrawals.mockResolvedValue({
-      ...data,
-      open: [],
-      expired: data.open,
-    });
-
-    const result = await prepareCancelEarnWithdrawal.execute({
-      address: TEST_ADDR,
-      chainId: 1,
-    });
-
-    expect(result).toMatchObject({ valid: true });
-  });
-
-  it("surfaces the error if the lookup itself fails", async () => {
-    mockGetEarnWithdrawals.mockRejectedValue(new Error("BFF timeout"));
-
-    const result = await prepareCancelEarnWithdrawal.execute({
-      address: TEST_ADDR,
-      chainId: 1,
-    });
-
-    expect(result).toMatchObject({ valid: false });
-  });
-});
-
 // ─── get_token_info ─────────────────────────────────────────────────
 
 describe("get_token_info", () => {
   it("resolves canonical Lombard symbols", async () => {
-    const result = await getTokenInfo.execute({ query: "BTCe" });
+    const result = await getTokenInfo.execute({ query: "LBTC" });
     expect(result.found).toBe(true);
-    expect(result.asset?.symbol).toBe("BTCe");
+    expect(result.asset?.symbol).toBe("LBTC");
     expect(result.asset?.isYieldBearing).toBe(true);
-    expect(result.asset?.description.toLowerCase()).toContain("bitcoin earn");
   });
 
   it("resolves aliases", async () => {
@@ -590,20 +401,20 @@ describe("get_token_info", () => {
     expect(btcb.asset?.symbol).toBe("BTC.b");
   });
 
-  it("resolves a BTCe contract address scoped to its chain", async () => {
-    // BTCe contract address on Ethereum mainnet
+  it("resolves an LBTC contract address scoped to its chain", async () => {
+    // LBTC contract address on Ethereum mainnet
     const result = await getTokenInfo.execute({
-      address: "0x3a4baaBf4DC9910596821615e848f0e6545762F3",
+      address: "0x8236a87084f8B84306f72007F36F2618A5634494",
       chainId: 1,
     });
     expect(result.found).toBe(true);
-    expect(result.asset?.symbol).toBe("BTCe");
+    expect(result.asset?.symbol).toBe("LBTC");
   });
 
   it("returns found:false with suggestions for unknown tokens", async () => {
     const result = await getTokenInfo.execute({ query: "DOGE" });
     expect(result.found).toBe(false);
-    expect(result.suggestions).toContain("BTCe");
+    expect(result.suggestions).toContain("BTC.b");
     expect(result.suggestions).toContain("LBTC");
     expect(result.note).toMatch(/Known symbols/i);
   });

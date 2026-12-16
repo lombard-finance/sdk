@@ -1,6 +1,6 @@
 # @lombard.finance/sdk-agent
 
-AI agent tools for the [Lombard protocol](https://lombard.finance). Give any LLM the ability to stake Bitcoin, check balances, deploy to DeFi vaults, and interact with Morpho Blue lending markets.
+AI agent tools for the [Lombard protocol](https://lombard.finance). Give any LLM the ability to stake Bitcoin, check balances, and interact with Morpho Blue lending markets.
 
 Framework-agnostic core with ready-made adapters for [Vercel AI SDK](https://sdk.vercel.ai/) and [LangChain](https://js.langchain.com/).
 
@@ -104,17 +104,11 @@ import { allTools, toolsByName } from "@lombard.finance/sdk-agent";
 | `prepare_redeem_btcb` | BTC.b to native Bitcoin redemption (requires Bitcoin recipient) |
 | `get_redemption_status` | Track in-flight LBTC unstakes and BTC.b redemptions |
 
-### Bitcoin Earn
+### DeFi Opportunities
 
 | Tool | Description |
 | ---- | ----------- |
-| `get_earn_strategies` | List available yield strategies with APY and TVL |
 | `get_lbtc_defi_opportunities` | Browse LBTC DeFi opportunities across protocols |
-| `get_earn_positions` | Check Bitcoin Earn positions (shares and LBTC value) |
-| `get_earn_withdrawals` | All Bitcoin Earn withdrawals (open, fulfilled, cancelled, expired) |
-| `prepare_earn_deposit` | Deposit LBTC into Bitcoin Earn for additional yield |
-| `prepare_earn_withdrawal` | Request a Bitcoin Earn withdrawal (one active per user per vault) |
-| `prepare_cancel_earn_withdrawal` | Cancel an active Bitcoin Earn withdrawal |
 
 ### Portfolio
 
@@ -138,7 +132,7 @@ The package includes `LOMBARD_SYSTEM_PROMPT`, a curated prompt that teaches any 
 
 - Native BTC staking (deposit, confirm, claim LBTC)
 - BTC.b to LBTC staking on EVM chains
-- Yield strategies and Bitcoin Earn deployment
+- LBTC DeFi opportunities
 - Morpho Blue collateral supply and borrowing
 - Error handling and common edge cases
 

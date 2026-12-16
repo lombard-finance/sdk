@@ -10,7 +10,6 @@ import {
   approveToken,
   type ChainId,
   claimLBTC,
-  depositEarn,
   depositToken,
   fromSatoshi,
   getAssetRouterAddress,
@@ -42,7 +41,6 @@ import {
 import { isLombardSupportedNetwork, resolveNetwork } from './networks';
 import {
   ClaimDepositSchema,
-  DeployToDefiSchema,
   GetBtcbBalanceSchema,
   GetDepositStatusSchema,
   GetLbtcBalanceSchema,
@@ -61,7 +59,7 @@ import {
 
 /**
  * LombardActionProvider exposes Lombard protocol operations
- * (stake, unstake, redeem, deploy, claim) as Coinbase AgentKit actions.
+ * (stake, unstake, redeem, claim) as Coinbase AgentKit actions.
  *
  * The write actions sign and send real transactions, and the thing that calls
  * them is a model reading text — some of which is not the operator's, since a
@@ -359,62 +357,6 @@ export class LombardActionProvider extends ActionProvider<EvmWalletProvider> {
       });
     } catch (error) {
       return formatError('redeem_lbtc_to_btcb', error);
-    }
-  }
-
-  @CreateAction({
-    name: 'deploy_to_earn',
-    description:
-      'Deploy LBTC into a DeFi vault to earn additional yield. ' +
-      'Currently supports the Bitcoin Earn vault. ' +
-      'Handles approval automatically.',
-    schema: DeployToDefiSchema,
-  })
-  async deployToDefi(
-    walletProvider: EvmWalletProvider,
-    args: z.infer<typeof DeployToDefiSchema>,
-  ): Promise<string> {
-    try {
-      const resolved = resolveNetwork(walletProvider.getNetwork());
-      if (!resolved) {
-        return formatError(
-          'deploy_to_earn',
-          'Current network is not supported by Lombard',
-        );
-      }
-
-      const { chainId } = resolved;
-      const account = walletProvider.getAddress() as Address;
-      const provider = toEIP1193Provider(walletProvider, chainId);
-
-      const refused = await this.confirmOrRefuse({
-        action: 'deploy_to_earn',
-        chainId,
-        account,
-        amount: args.amount,
-        assetIn: 'LBTC',
-        details: { vault: 'veda' },
-      });
-      if (refused) return refused;
-
-      const txHash = await depositEarn({
-        amount: args.amount,
-        approve: true,
-        token: Token.LBTC,
-        account,
-        chainId,
-        provider,
-        rpcUrl: undefined,
-        env: resolved.env,
-      });
-
-      return formatSuccess('deploy_to_earn', {
-        txHash,
-        amount: args.amount,
-        asset: 'LBTC',
-      });
-    } catch (error) {
-      return formatError('deploy_to_earn', error);
     }
   }
 

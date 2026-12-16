@@ -208,13 +208,13 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
         "My balance",
         "Deposit address",
         "Deposit status",
-        "Yield strategies",
+        "DeFi opportunities",
         "Exchange rate",
       ]
     : [
         "What is LBTC?",
         "Exchange rate",
-        "Yield strategies",
+        "DeFi opportunities",
         "How does staking work?",
       ];
 

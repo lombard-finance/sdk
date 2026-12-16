@@ -42,18 +42,6 @@ export {
   type IEvmClaim,
 } from './claim';
 
-// Deploy action
-export {
-  createEvmDeploy,
-  EvmDeploy,
-  evmDeploy,
-  type EvmDeployParams,
-  type EvmDeployPrepareParams,
-  type EvmDeployProgress,
-  EvmDeployStatus,
-  type IEvmDeploy,
-} from './deploy';
-
 // Redeem action
 export {
   createEvmRedeem,
@@ -65,21 +53,3 @@ export {
   EvmWithdrawBtcbStatus,
   type IEvmWithdrawBtcb,
 } from './withdraw-btcb';
-
-// Withdraw action
-export {
-  createEvmCancelWithdraw,
-  createEvmWithdraw,
-  EvmCancelWithdraw,
-  evmCancelWithdraw,
-  type EvmCancelWithdrawParams,
-  type EvmCancelWithdrawProgress,
-  evmWithdraw,
-  EvmWithdrawVault,
-  type EvmWithdrawVaultParams,
-  type EvmWithdrawVaultPrepareParams,
-  type EvmWithdrawVaultProgress,
-  EvmWithdrawVaultStatus,
-  type IEvmCancelWithdraw,
-  type IEvmWithdrawVault,
-} from './withdraw-vault';

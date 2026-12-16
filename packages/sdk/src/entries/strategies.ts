@@ -2,8 +2,6 @@
  * Strategy module - Lombard DeFi Vault Strategy (BTCoc).
  *
  * Multi-asset, async-redeem vault contract that issues ERC-20 shares.
- * Distinct from the Veda Teller-based BTCe vault exposed under
- * `@lombard.finance/sdk/vaults`; do not conflate the two.
  *
  * Import from `'@lombard.finance/sdk/strategies'`.
  */

@@ -5,7 +5,6 @@
  * - EvmDepositBtcb: BTC.b → LBTC
  * - EvmWithdrawLbtc: LBTC → BTC or BTC.b
  * - EvmClaim: Claim LBTC with proof
- * - EvmDeploy: LBTC/BTC.b → DeFi
  * - EvmWithdrawBtcb: LBTC → BTC.b
  *
  * @see SDK_DEVELOPER_FAQ.md
@@ -18,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { evmActions } from '../../chains/evm/EvmActions';
 import { depositToken } from '../../contract-functions/deposit';
-import { AssetId, Chain, DeployProtocol } from '../../core';
+import { AssetId, Chain } from '../../core';
 import { EvmOperationStatus } from '../../shared/constants/statusConstants';
 import { Token } from '../../tokens/token-addresses';
 import { createTestConfig as createConfig } from '../helpers/createTestConfig';
@@ -30,7 +29,7 @@ vi.mock('../../contract-functions/deposit', () => ({
   ),
 }));
 
-// Mock clients for EvmDeploy allowance checks
+// Mock clients for allowance checks
 vi.mock('../../clients/public-client', () => ({
   makePublicClient: vi.fn(() => ({
     readContract: vi.fn().mockResolvedValue(BigInt('100000000000')), // High allowance
@@ -410,157 +409,6 @@ describe('EVM Unstake Action', () => {
           recipient: 'invalid-address',
         }),
       ).rejects.toThrow();
-    });
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// EVM Deploy Tests (LBTC → DeFi)
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('EVM Deploy Action', () => {
-  let mockProvider: EIP1193Provider;
-
-  beforeEach(() => {
-    mockProvider = createMockEvmProvider();
-    vi.clearAllMocks();
-  });
-
-  describe('Lifecycle', () => {
-    it('should start in IDLE status', () => {
-      const config = createConfig({
-        env: Env.prod, // Bitcoin Earn only on prod
-        providers: { evm: () => mockProvider },
-      });
-
-      const evm = evmActions(config);
-      const deploy = evm.deploy({
-        asset: AssetId.LBTC,
-        sourceChain: Chain.ETHEREUM,
-        protocol: DeployProtocol.BitcoinEarn,
-        recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-      });
-
-      expect(deploy.status).toBe(EvmOperationStatus.IDLE);
-    });
-
-    it('should transition to READY after prepare when allowance is sufficient', async () => {
-      // Mock returns high allowance (BigInt('100000000000') = 1000 LBTC in base units)
-      // So 0.01 LBTC should not need approval
-      const config = createConfig({
-        env: Env.prod,
-        providers: { evm: () => mockProvider },
-      });
-
-      const evm = evmActions(config);
-      const deploy = evm.deploy({
-        asset: AssetId.LBTC,
-        sourceChain: Chain.ETHEREUM,
-        protocol: DeployProtocol.BitcoinEarn,
-        recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-      });
-
-      await deploy.prepare({
-        amount: '0.01',
-        protocol: DeployProtocol.BitcoinEarn,
-      });
-
-      // With sufficient allowance, should skip to READY
-      expect(deploy.status).toBe(EvmOperationStatus.READY);
-      expect(deploy.amount).toBe('0.01');
-      expect(deploy.protocol).toBe(DeployProtocol.BitcoinEarn);
-      expect(deploy.needsApproval).toBe(false);
-    });
-
-    it('should transition to NEEDS_APPROVAL when allowance is insufficient', async () => {
-      // Override the mock to return low allowance
-      const { makePublicClient } = await import('../../clients/public-client');
-      vi.mocked(makePublicClient).mockReturnValueOnce({
-        readContract: vi.fn().mockResolvedValue(BigInt('0')), // Zero allowance
-        simulateContract: vi.fn().mockResolvedValue({ request: {} }),
-        waitForTransactionReceipt: vi
-          .fn()
-          .mockResolvedValue({ status: 'success' }),
-      } as unknown as ReturnType<typeof makePublicClient>);
-
-      const config = createConfig({
-        env: Env.prod,
-        providers: { evm: () => mockProvider },
-      });
-
-      const evm = evmActions(config);
-      const deploy = evm.deploy({
-        asset: AssetId.LBTC,
-        sourceChain: Chain.ETHEREUM,
-        protocol: DeployProtocol.BitcoinEarn,
-        recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-      });
-
-      await deploy.prepare({
-        amount: '0.01',
-        protocol: DeployProtocol.BitcoinEarn,
-      });
-
-      expect(deploy.status).toBe(EvmOperationStatus.NEEDS_APPROVAL);
-      expect(deploy.needsApproval).toBe(true);
-    });
-
-    it('should transition to READY after approve when allowance was insufficient', async () => {
-      // Override mock to return low allowance for prepare
-      const { makePublicClient } = await import('../../clients/public-client');
-      vi.mocked(makePublicClient).mockReturnValueOnce({
-        readContract: vi.fn().mockResolvedValue(BigInt('0')), // Zero allowance
-        simulateContract: vi.fn().mockResolvedValue({ request: {} }),
-        waitForTransactionReceipt: vi
-          .fn()
-          .mockResolvedValue({ status: 'success' }),
-      } as unknown as ReturnType<typeof makePublicClient>);
-
-      const config = createConfig({
-        env: Env.prod,
-        providers: { evm: () => mockProvider },
-      });
-
-      const evm = evmActions(config);
-      const deploy = evm.deploy({
-        asset: AssetId.LBTC,
-        sourceChain: Chain.ETHEREUM,
-        protocol: DeployProtocol.BitcoinEarn,
-        recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-      });
-
-      await deploy.prepare({
-        amount: '0.01',
-        protocol: DeployProtocol.BitcoinEarn,
-      });
-
-      expect(deploy.status).toBe(EvmOperationStatus.NEEDS_APPROVAL);
-
-      await deploy.approve();
-
-      expect(deploy.status).toBe(EvmOperationStatus.READY);
-      expect(deploy.needsApproval).toBe(false);
-    });
-  });
-
-  describe('Protocol Validation', () => {
-    it('should reject unsupported protocol in testnet', async () => {
-      const config = createConfig({
-        env: Env.testnet, // Bitcoin Earn not on testnet
-        providers: { evm: () => mockProvider },
-      });
-
-      const evm = evmActions(config);
-
-      // Refused when the action is built, before any read or approval.
-      expect(() =>
-        evm.deploy({
-          asset: AssetId.LBTC,
-          sourceChain: Chain.SEPOLIA,
-          protocol: DeployProtocol.BitcoinEarn,
-          recipient: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0',
-        }),
-      ).toThrow(/No route found/i);
     });
   });
 });

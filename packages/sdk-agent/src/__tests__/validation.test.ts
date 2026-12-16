@@ -5,7 +5,6 @@ import {
   isBitcoinAddress,
   isPositiveAmount,
   resolvePartnerId,
-  validateAmountInputs,
   validateLbtcToBtcbInputs,
   validateLbtcToBtcInputs,
   validateRedeemBtcbInputs,
@@ -170,16 +169,6 @@ describe("validateStakeInputs", () => {
   it("rejects non-numeric amount", () => {
     const result = validateStakeInputs({ amount: "abc" });
     expect(result.valid).toBe(false);
-  });
-});
-
-describe("validateAmountInputs", () => {
-  it("returns valid for a positive numeric amount", () => {
-    expect(validateAmountInputs({ amount: "0.1" }).valid).toBe(true);
-  });
-
-  it("rejects zero amounts", () => {
-    expect(validateAmountInputs({ amount: "0" }).valid).toBe(false);
   });
 });
 

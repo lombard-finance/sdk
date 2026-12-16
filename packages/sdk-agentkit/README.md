@@ -1,6 +1,6 @@
 # @lombard.finance/sdk-agentkit
 
-[Coinbase AgentKit](https://github.com/coinbase/agentkit) ActionProvider for the [Lombard protocol](https://lombard.finance). Enables AI agents built with AgentKit to stake Bitcoin, mint LBTC, check balances, and deploy to DeFi vaults.
+[Coinbase AgentKit](https://github.com/coinbase/agentkit) ActionProvider for the [Lombard protocol](https://lombard.finance). Enables AI agents built with AgentKit to stake Bitcoin, mint LBTC and check balances.
 
 ## Installation
 
@@ -99,7 +99,6 @@ const agent = createReactAgent({ llm: yourModel, tools });
 | `stake_btcb_to_lbtc` | Stake BTC.b to receive LBTC. Handles approval and fee authorization automatically |
 | `unstake_lbtc_to_btc` | Unstake LBTC to native BTC (cross-chain) or BTC.b (same-chain) |
 | `redeem_lbtc_to_btcb` | Simple same-chain LBTC to BTC.b conversion |
-| `deploy_to_earn` | Deploy LBTC into a DeFi vault (Bitcoin Earn) for additional yield |
 | `claim_lbtc_deposit` | Claim a notarized BTC deposit to mint LBTC |
 
 ### Read Actions

@@ -206,21 +206,6 @@ describe('evm.withdraw()', () => {
     ).toBe('EvmWithdrawBtcb');
   });
 
-  /**
-   * The vault exit keeps this verb too. The absence of `assetIn` is what marks
-   * it: the shares it burns have no `AssetId`. Reading a protocol instead would
-   * misfire on a future route that carried both.
-   */
-  it('routes a vault exit to the withdraw action', () => {
-    expect(
-      evm.withdraw({
-        protocol: 'bitcoinEarn' as never,
-        sourceChain: Chain.ETHEREUM,
-        recipient: '0x1111111111111111111111111111111111111111',
-      }).constructor.name,
-    ).toBe('EvmWithdrawVault');
-  });
-
   it('rejects an asset it cannot withdraw', () => {
     expect(() =>
       evm.withdraw({

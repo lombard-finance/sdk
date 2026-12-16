@@ -54,11 +54,6 @@ import type {
 import type { ApiVersion } from '../config/types';
 import { AuthErrorCode, LombardError } from '../shared/errors';
 import type { Token } from '../tokens/token-addresses';
-import {
-  type EarnWithdrawals,
-  getEarnWithdrawals,
-  getEarnWithdrawalsAllChains,
-} from '../vaults/lib/ops/get-vault-withdrawals';
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -104,14 +99,6 @@ export type DestinationChain =
   | SolanaChain
   | StarknetChainId;
 
-/** Options for fetching vault withdrawals */
-export interface VaultWithdrawalsOptions {
-  /** Filter by chain ID (if not provided, fetches from all chains) */
-  chainId?: ChainId;
-  /** Optional RPC URL override */
-  rpcUrl?: string;
-}
-
 /* -------------------------------------------------------------------------- */
 /*                              ApiNamespace                                  */
 /* -------------------------------------------------------------------------- */
@@ -133,8 +120,7 @@ export class ApiNamespace {
    *   `LombardConfig.apiVersion`.
    *
    *   The v2 portfolio lists are user-scoped and refuse to send without a
-   *   token. The vault withdrawal reads are public: their route takes no
-   *   token, so none is sent there.
+   *   token.
    */
   constructor(
     private readonly env: Env = DEFAULT_ENV,
@@ -322,61 +308,6 @@ export class ApiNamespace {
       env: this.env,
       partnerId: options?.partnerId,
       token: options?.token,
-    });
-  }
-
-  /* -------------------------------------------------------------------------- */
-  /*                          Vault Withdrawals                                 */
-  /* -------------------------------------------------------------------------- */
-
-  /**
-   * Fetch all vault withdrawals for an address.
-   *
-   * Returns withdrawal objects categorized by status (cancelled, expired,
-   * fulfilled, open). If chainId is not provided, fetches from all supported chains.
-   *
-   * @param address - The address to fetch withdrawals for
-   * @param options - Optional filters (chainId, vault, rpcUrl)
-   * @returns Promise resolving to categorized vault withdrawals
-   *
-   * @example
-   * ```ts
-   * // Get all withdrawals from all chains
-   * const result = await sdk.api.vaultWithdrawals('0x1234...');
-   * console.log(`Open: ${result.open.length}, Fulfilled: ${result.fulfilled.length}`);
-   *
-   * // Filter by specific chain
-   * const ethereumOnly = await sdk.api.vaultWithdrawals('0x1234...', {
-   *   chainId: ChainId.ethereum,
-   * });
-   *
-   * // Display withdrawal info
-   * result.open.forEach(w => {
-   *   console.log(`Amount: ${w.shareAmount.toFixed()}, Deadline: ${new Date(w.deadline * 1000)}`);
-   * });
-   * ```
-   */
-  async vaultWithdrawals(
-    address: string,
-    options?: VaultWithdrawalsOptions,
-  ): Promise<EarnWithdrawals> {
-    const account = address as `0x${string}`;
-
-    if (options?.chainId) {
-      // Fetch from specific chain
-      return getEarnWithdrawals({
-        account,
-        chainId: options.chainId,
-        rpcUrl: options.rpcUrl,
-        env: this.env,
-      });
-    }
-
-    // Fetch from all chains
-    return getEarnWithdrawalsAllChains({
-      account,
-      rpcUrl: options?.rpcUrl,
-      env: this.env,
     });
   }
 

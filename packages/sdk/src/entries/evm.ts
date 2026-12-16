@@ -15,9 +15,6 @@ export type {
   EvmClaimParams,
   EvmClaimPrepareParams,
   EvmClaimProgress,
-  EvmDeployParams,
-  EvmDeployPrepareParams,
-  EvmDeployProgress,
   EvmDepositBtcbParams,
   EvmDepositBtcbPrepareParams,
   EvmDepositBtcbProgress,
@@ -27,27 +24,16 @@ export type {
   EvmWithdrawLbtcParams,
   EvmWithdrawLbtcPrepareParams,
   EvmWithdrawLbtcProgress,
-  // Withdraw and cancel-withdraw were exported from the root entry but never
-  // from here, so `@lombard.finance/sdk/evm` could not reach any of them even
-  // though `evm.withdraw()` is public. Found by the export-name snapshot.
-  EvmWithdrawVaultParams,
-  EvmWithdrawVaultPrepareParams,
-  EvmWithdrawVaultProgress,
-  IEvmCancelWithdraw,
   IEvmClaim,
-  IEvmDeploy,
   IEvmDepositBtcb,
   IEvmWithdrawBtcb,
   IEvmWithdrawLbtc,
-  IEvmWithdrawVault,
 } from '../chains/evm';
 export {
   EvmClaimStatus,
-  EvmDeployStatus,
   EvmDepositBtcbStatus,
   EvmWithdrawBtcbStatus,
   EvmWithdrawLbtcStatus,
-  EvmWithdrawVaultStatus,
 } from '../chains/evm';
 
 // EVM status

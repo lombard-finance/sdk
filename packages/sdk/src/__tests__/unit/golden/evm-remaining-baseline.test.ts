@@ -13,7 +13,6 @@
  * - `EvmClaim` → `EvmClaim`. **The one method whose meaning is reassigned**:
  *   `evm.deposit()` claims a notarised deposit in 5.x and mints in 6.0.0, so
  *   what is recorded here is what the *old* name did.
- * - `EvmCancelWithdraw` keeps its name, so its snapshot is a pure regression net.
  *
  * Do not update these snapshots to make a refactor pass. A diff means either the
  * refactor changed observable behaviour, or the change is intended and breaking
@@ -54,13 +53,11 @@ vi.mock('../../../chains/evm/shared/feeAuth', async (orig) => ({
 // already accepts this order, so no disable directive is needed.
 import { EvmClaim } from '../../../chains/evm/actions/claim/EvmClaim';
 import { EvmDepositBtcb } from '../../../chains/evm/actions/deposit-btcb/EvmDepositBtcb';
-import { EvmCancelWithdraw } from '../../../chains/evm/actions/withdraw-vault/EvmCancelWithdraw';
 import { checkFeeAuthorization } from '../../../chains/evm/shared/feeAuth';
 import { claimLBTC } from '../../../contract-functions';
-import { AssetId, Chain, DeployProtocol } from '../../../core';
+import { AssetId, Chain } from '../../../core';
 import {
   createChainActionHarness,
-  MOCK_EVM_ACCOUNT,
   MOCK_TX_HASH,
 } from '../../harness/createChainActionHarness';
 
@@ -154,34 +151,6 @@ describe('golden baseline — the remaining EVM actions on 5.x', () => {
       statuses: h.statuses,
       progress: progressShape(h.progress),
       claimLBTCCalls: vi.mocked(claimLBTC).mock.calls.length,
-    }).toMatchSnapshot();
-  });
-
-  it('EvmCancelWithdraw keeps its name, so this is a pure regression net', async () => {
-    const h = createChainActionHarness('evm', { env: Env.prod });
-    const action = new EvmCancelWithdraw(h.ctx, {
-      protocol: DeployProtocol.BitcoinEarn,
-      chain: Chain.ETHEREUM,
-      // The queue keeps each request apart, so the cancel names which one.
-      request: {
-        nonce: 1,
-        user: MOCK_EVM_ACCOUNT,
-        assetOut: '0x8236a87084f8B84306f72007F36F2618A5634494',
-        amountOfShares: 1,
-        amountOfAssets: 1,
-        creationTime: 1,
-        secondsToMaturity: 1,
-        secondsToDeadline: 1,
-      },
-    });
-    h.observe(action);
-
-    const outcome = await outcomeOf(() => action.prepare());
-
-    expect({
-      outcome,
-      statuses: h.statuses,
-      progress: progressShape(h.progress),
     }).toMatchSnapshot();
   });
 });

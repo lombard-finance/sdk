@@ -10,11 +10,9 @@ import {
   getExchangeRate,
   getDepositStatusTool,
   getUnstakeStatusTool,
-  getStrategies,
   getDepositBtcAddress,
   prepareStake,
   prepareUnstake,
-  prepareDeployToVault,
 } from "@lombard.finance/sdk-agent";
 import {
   ChainId,
@@ -171,39 +169,6 @@ describe.skipIf(SKIP)("Flow 2: Exchange Rate", () => {
     expect(minStake).toBeGreaterThan(0);
     // Minimum stake should be reasonable (less than 1 BTC)
     expect(minStake).toBeLessThan(1);
-  });
-});
-
-// ─── Flow 3: Yield Strategies ─────────────────────────────────────────
-
-describe.skipIf(SKIP)("Flow 3: Yield Strategies", () => {
-  it("returns at least one strategy", async () => {
-    const result = await getStrategies.execute({});
-    expect(result).toHaveProperty("strategies");
-    expect(Array.isArray(result.strategies)).toBe(true);
-    expect(result.strategies.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("Bitcoin Earn vault has APY > 0", async () => {
-    const result = await getStrategies.execute({});
-    const bitcoinEarn = result.strategies.find(
-      (s: { vault: string }) => s.vault === "Bitcoin Earn",
-    );
-    expect(bitcoinEarn).toBeDefined();
-    // APY is formatted as "X.XX%", parse the numeric part
-    const apyStr = bitcoinEarn!.apy.replace("%", "");
-    const apyNum = parseFloat(apyStr);
-    expect(apyNum).toBeGreaterThan(0);
-  });
-
-  it("Bitcoin Earn vault has TVL > 0", async () => {
-    const result = await getStrategies.execute({});
-    const bitcoinEarn = result.strategies.find(
-      (s: { vault: string }) => s.vault === "Bitcoin Earn",
-    );
-    expect(bitcoinEarn).toBeDefined();
-    const tvl = parseFloat(bitcoinEarn!.tvlBtc);
-    expect(tvl).toBeGreaterThan(0);
   });
 });
 
@@ -555,20 +520,6 @@ describe.skipIf(SKIP)("Flow 7: Write Tool Parameter Generation", () => {
     expect(result.params).toHaveProperty("amount", "0.001");
     expect(result.params).toHaveProperty("outputAsset", "BTCb");
     expect(result.params).toHaveProperty("chainId", SEPOLIA_CHAIN_ID);
-  });
-
-  it("prepareDeployToVault returns sdk_execute with evm.deploy method", async () => {
-    const result = await prepareDeployToVault.execute({
-      amount: "0.001",
-      protocol: "bitcoinEarn",
-      chainId: SEPOLIA_CHAIN_ID,
-    });
-    expect(result).toHaveProperty("action", "sdk_execute");
-    expect(result).toHaveProperty("method", "evm.deploy");
-    expect(result).toHaveProperty("params");
-    expect(result.params).toHaveProperty("amount", "0.001");
-    expect(result.params).toHaveProperty("protocol", "bitcoinEarn");
-    expect(result.params).toHaveProperty("token", "LBTC");
   });
 
   it("prepareUnstake validates BTC output requires recipient", async () => {

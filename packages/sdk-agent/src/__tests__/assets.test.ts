@@ -10,27 +10,22 @@ import {
 import { LOMBARD_SYSTEM_PROMPT } from '../prompt';
 
 describe('LOMBARD_ASSETS', () => {
-  it('includes LBTC, BTC.b, and BTCe at minimum', () => {
+  it('includes LBTC and BTC.b', () => {
     const symbols = LOMBARD_ASSETS.map((a) => a.symbol);
     expect(symbols).toContain('LBTC');
     expect(symbols).toContain('BTC.b');
-    expect(symbols).toContain('BTCe');
   });
 
-  it('marks LBTC and BTCe as yield-bearing and BTC.b as not', () => {
+  it('no longer lists the Bitcoin Earn share', () => {
+    const symbols = LOMBARD_ASSETS.map((a) => a.symbol);
+    expect(symbols).not.toContain('BTCe');
+  });
+
+  it('marks LBTC as yield-bearing and BTC.b as not', () => {
     const lbtc = LOMBARD_ASSETS.find((a) => a.symbol === 'LBTC');
     const btcb = LOMBARD_ASSETS.find((a) => a.symbol === 'BTC.b');
-    const btce = LOMBARD_ASSETS.find((a) => a.symbol === 'BTCe');
     expect(lbtc?.isYieldBearing).toBe(true);
     expect(btcb?.isYieldBearing).toBe(false);
-    expect(btce?.isYieldBearing).toBe(true);
-  });
-
-  it('has BTCe addresses on Ethereum, Base, and BSC', () => {
-    const btce = LOMBARD_ASSETS.find((a) => a.symbol === 'BTCe');
-    expect(btce?.addresses[1]).toBeTruthy(); // ethereum
-    expect(btce?.addresses[8453]).toBeTruthy(); // base
-    expect(btce?.addresses[56]).toBeTruthy(); // bsc
   });
 
   it('has LBTC addresses on Ethereum mainnet and Sepolia (pulled from SDK)', () => {
@@ -45,14 +40,11 @@ describe('resolveAssetByName', () => {
     expect(resolveAssetByName('LBTC')?.symbol).toBe('LBTC');
     expect(resolveAssetByName('lbtc')?.symbol).toBe('LBTC');
     expect(resolveAssetByName('BTC.b')?.symbol).toBe('BTC.b');
-    expect(resolveAssetByName('BTCe')?.symbol).toBe('BTCe');
   });
 
   it('resolves common aliases', () => {
     expect(resolveAssetByName('BTCb')?.symbol).toBe('BTC.b');
     expect(resolveAssetByName('Lombard BTC')?.symbol).toBe('LBTC');
-    expect(resolveAssetByName('Bitcoin Earn vault share')?.symbol).toBe('BTCe');
-    expect(resolveAssetByName('Bitcoin Earn token')?.symbol).toBe('BTCe');
   });
 
   it('returns undefined for unknown tokens', () => {
@@ -63,19 +55,19 @@ describe('resolveAssetByName', () => {
 });
 
 describe('resolveAssetByAddress', () => {
-  it('resolves a known BTCe address on Ethereum', () => {
-    const btce = LOMBARD_ASSETS.find((a) => a.symbol === 'BTCe');
-    const addr = btce?.addresses[1];
+  it('resolves a known LBTC address on Ethereum', () => {
+    const lbtc = LOMBARD_ASSETS.find((a) => a.symbol === 'LBTC');
+    const addr = lbtc?.addresses[1];
     expect(addr).toBeTruthy();
-    expect(resolveAssetByAddress(1, addr!)?.symbol).toBe('BTCe');
+    expect(resolveAssetByAddress(1, addr!)?.symbol).toBe('LBTC');
     // case-insensitive
-    expect(resolveAssetByAddress(1, addr!.toUpperCase())?.symbol).toBe('BTCe');
+    expect(resolveAssetByAddress(1, addr!.toUpperCase())?.symbol).toBe('LBTC');
   });
 
   it('returns undefined when the address is on a different chain', () => {
-    const btce = LOMBARD_ASSETS.find((a) => a.symbol === 'BTCe');
-    const addr = btce?.addresses[1];
-    // ChainId 42 (kovan, defunct) — no BTCe deployed
+    const lbtc = LOMBARD_ASSETS.find((a) => a.symbol === 'LBTC');
+    const addr = lbtc?.addresses[1];
+    // ChainId 42 (kovan, defunct) — no LBTC deployed
     expect(resolveAssetByAddress(42, addr!)).toBeUndefined();
   });
 
@@ -96,7 +88,7 @@ describe('buildAssetGlossary / LOMBARD_ASSETS_GLOSSARY', () => {
 
   it('is included in LOMBARD_SYSTEM_PROMPT (auto-injected)', () => {
     expect(LOMBARD_SYSTEM_PROMPT).toContain(LOMBARD_ASSETS_GLOSSARY);
-    expect(LOMBARD_SYSTEM_PROMPT).toContain('**BTCe**');
-    expect(LOMBARD_SYSTEM_PROMPT).toContain('Bitcoin Earn vault share');
+    expect(LOMBARD_SYSTEM_PROMPT).toContain('**LBTC**');
+    expect(LOMBARD_SYSTEM_PROMPT).toContain('**BTC.b**');
   });
 });

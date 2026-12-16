@@ -17,19 +17,19 @@ npx tsc --noEmit                                        # Type check
 ```
 src/
   client/              # LombardSDK class, createLombardSDK factory, createConfig
-  chains/evm/actions/  # stake/, deploy/, withdraw/, redeem/, deposit/
+  chains/evm/actions/  # claim/, deposit-btcb/, withdraw-btcb/, withdraw-lbtc/
   contract-functions/  # approveLBTC/, approveToken/, etc.
   api-functions/       # API integration modules
   entries/             # Export entry points (core.ts, evm.ts, etc.)
   config/              # Environment config, chain definitions
-  vaults/              # Vault operations
+  vaults/              # Stake-and-bake vault config and spender ABIs
   bridge/              # Cross-chain bridge
   defi/                # DeFi protocol integrations
 ```
 
 ## Entry Points
 
-Multiple entry points for tree-shaking: `core`, `api`, `contracts`, `btc`, `evm`, `metrics`, `utils`, `vaults`, `defi`, `bridge`, `debug`.
+Multiple entry points for tree-shaking: `core`, `api`, `contracts`, `btc`, `evm`, `metrics`, `utils`, `defi`, `bridge`, `debug`.
 
 Entry point files live in `src/entries/`. They should be minimal re-exports from internal modules. Do not add logic to entry point files.
 

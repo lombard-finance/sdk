@@ -12,8 +12,6 @@
  * OpenAI function calling, MCP, etc.)
  */
 import {
-  type EarnWithdrawal,
-  type EarnWithdrawals,
   Env,
   fromSatoshi,
   getApy,
@@ -21,10 +19,6 @@ import {
   getDepositsByAddress,
   getDepositStatus,
   getDepositStatusDisplay,
-  getEarnApy,
-  getEarnPosition,
-  getEarnTVL,
-  getEarnWithdrawals,
   getExchangeRatio,
   getLBTCExchangeRate,
   getNetworkFeeSignature,
@@ -52,12 +46,8 @@ import {
   AddressOnlyZod,
   BalanceSchema,
   BalanceZod,
-  CancelWithdrawalSchema,
-  CancelWithdrawalZod,
   ClaimDepositSchema,
   ClaimDepositZod,
-  DeployToVaultSchema,
-  DeployToVaultZod,
   DepositBtcSchema,
   DepositBtcZod,
   ExchangeRateSchema,
@@ -74,18 +64,13 @@ import {
   RedeemBtcbZod,
   StakeSchema,
   StakeZod,
-  StrategiesSchema,
-  StrategiesZod,
   TokenBalanceSchema,
   TokenBalanceZod,
   TokenInfoSchema,
   TokenInfoZod,
-  VaultWithdrawalSchema,
-  VaultWithdrawalZod,
 } from './schemas';
 import {
   resolvePartnerId,
-  validateAmountInputs,
   validateLbtcToBtcbInputs,
   validateLbtcToBtcInputs,
   validateRedeemBtcbInputs,
@@ -435,7 +420,7 @@ const erc20BalanceAbi = [
 
 /**
  * Schema for get_token_info. The tool accepts either a free-text symbol/name
- * (LBTC, BTCe, "Bitcoin Earn vault share") OR a contract address scoped to
+ * (LBTC, BTC.b) OR a contract address scoped to
  * a chain. At least one must be provided.
  */
 export const getTokenInfo: ToolDefinition<
@@ -458,7 +443,7 @@ export const getTokenInfo: ToolDefinition<
 > = {
   name: 'get_token_info',
   description:
-    "Look up a Lombard-related asset by symbol, alias, or contract address. Returns the canonical name, description, decimals, and per-chain contract addresses. Use this whenever the user mentions a token you're not sure about (BTCe, LBTCv, etc.) before telling them you don't recognize it.",
+    "Look up a Lombard-related asset by symbol, alias, or contract address. Returns the canonical name, description, decimals, and per-chain contract addresses. Use this whenever the user mentions a token you're not sure about before telling them you don't recognize it.",
   parameters: TokenInfoSchema as Record<string, unknown>,
   schema: TokenInfoZod,
   execute: async (params) => {
@@ -582,55 +567,6 @@ export const getTokenBalance: ToolDefinition<
         error:
           err instanceof Error ? err.message : 'Failed to read token balance',
       };
-    }
-  },
-};
-
-export const getEarnStrategiesTool: ToolDefinition<
-  { chainId?: number },
-  {
-    strategies: Array<{
-      vault: string;
-      chain: string;
-      apy: string;
-      tvlBtc: string;
-    }>;
-    error?: string;
-  }
-> = {
-  name: 'get_earn_strategies',
-  description:
-    'List available yield strategies where LBTC can be deployed for additional yield. ' +
-    'Currently includes Bitcoin Earn (passive vault yield). Returns name, chain, APY, and TVL.',
-  parameters: StrategiesSchema as Record<string, unknown>,
-  schema: StrategiesZod,
-  // Vault data is mainnet-only regardless of chainId
-  execute: async (params) => {
-    const { chainId: _chainId } = StrategiesZod.parse(params);
-    // Vault APY only works on Ethereum mainnet — always query prod/mainnet
-    const env = Env.prod;
-    try {
-      const [apyData, tvlData] = await Promise.all([
-        getEarnApy({ env }),
-        getEarnTVL({ env }),
-      ]);
-
-      const latestApy = apyData.length > 0 ? apyData[apyData.length - 1] : null;
-
-      return {
-        strategies: [
-          {
-            vault: 'Bitcoin Earn',
-            chain: 'Ethereum',
-            apy: latestApy
-              ? `${(parseFloat(String(latestApy.apy)) * 100).toFixed(2)}%`
-              : 'N/A',
-            tvlBtc: tvlData.btcBalance.toFixed(4),
-          },
-        ],
-      };
-    } catch {
-      return { strategies: [], error: 'Unable to fetch vault data' };
     }
   },
 };
@@ -1002,74 +938,7 @@ export const prepareRedeemBtcb: ToolDefinition<
   },
 };
 
-export const prepareEarnDeposit: ToolDefinition<
-  { amount: string; chainId: number },
-  PreparedTx | ValidationFailure
-> = {
-  name: 'prepare_earn_deposit',
-  description:
-    'Prepare a transaction to deploy LBTC into Bitcoin Earn. Returns prepared transaction parameters or a validation failure.',
-  parameters: DeployToVaultSchema as Record<string, unknown>,
-  schema: DeployToVaultZod,
-  execute: async (params) => {
-    const parsed = DeployToVaultZod.safeParse(params);
-    if (!parsed.success) {
-      return {
-        valid: false,
-        missing: [],
-        errors: parsed.error.issues.map((i) => i.message),
-        note: 'Surface the listed errors to the user and re-prompt with valid input.',
-      };
-    }
-    const v = validateAmountInputs(parsed.data);
-    if (!v.valid) return v;
-    const { amount, chainId } = parsed.data;
-    const config = getChainConfig(chainId);
-    return {
-      valid: true,
-      action: 'sdk_execute',
-      method: 'evm.earnDeposit',
-      params: { amount, chainId: config.chainId, token: 'LBTC' },
-      description: `Deploy ${amount} LBTC to Bitcoin Earn on ${config.name}`,
-    };
-  },
-};
-
-export const prepareEarnWithdrawal: ToolDefinition<
-  { amount: string; address: string; chainId: number },
-  PreparedTx | ValidationFailure
-> = {
-  name: 'prepare_earn_withdrawal',
-  description:
-    'Prepare a withdrawal from Bitcoin Earn. Each withdrawal is queued as its own request, so an open one is never replaced. On success, returns prepared transaction parameters.',
-  parameters: VaultWithdrawalSchema as Record<string, unknown>,
-  schema: VaultWithdrawalZod,
-  execute: async (params) => {
-    const parsed = VaultWithdrawalZod.safeParse(params);
-    if (!parsed.success) {
-      return {
-        valid: false,
-        missing: [],
-        errors: parsed.error.issues.map((i) => i.message),
-        note: 'Surface the listed errors to the user and re-prompt with valid input.',
-      };
-    }
-    const v = validateAmountInputs(parsed.data);
-    if (!v.valid) return v;
-    const { amount, chainId } = parsed.data;
-    const config = getChainConfig(chainId);
-
-    return {
-      valid: true,
-      action: 'sdk_execute',
-      method: 'evm.earnWithdrawal',
-      params: { amount, chainId: config.chainId },
-      description: `Withdraw ${amount} shares from Bitcoin Earn on ${config.name}. Withdrawals are queued and may take time to process.`,
-    };
-  },
-};
-
-// ─── APY & Vault Position Tools ──────────────────────────────────────
+// ─── APY Tool ────────────────────────────────────────────────────────
 
 export const getLbtcApy: ToolDefinition<
   Record<string, never>,
@@ -1101,55 +970,6 @@ export const getLbtcApy: ToolDefinition<
         effectiveApy: '',
         description: '',
         error: err instanceof Error ? err.message : 'Failed to fetch LBTC APY',
-      };
-    }
-  },
-};
-
-export const getEarnPositions: ToolDefinition<
-  { address: string; chainId: number },
-  {
-    shares: string;
-    shareValue: string;
-    estimatedLbtcValue: string;
-    vault: string;
-    chain: string;
-    error?: string;
-  }
-> = {
-  name: 'get_earn_positions',
-  description:
-    "Get a user's Bitcoin Earn positions including shares held and their estimated LBTC value. " +
-    'Currently supports Bitcoin Earn on Ethereum mainnet.',
-  parameters: AddressAndChainSchema as Record<string, unknown>,
-  schema: AddressAndChainZod,
-  execute: async (params) => {
-    const { address, chainId } = AddressAndChainZod.parse(params);
-    const config = getChainConfig(chainId);
-    try {
-      const position = await withTimeout(
-        getEarnPosition({ address, chainId: config.chainId }),
-        10_000,
-        'getEarnPosition',
-      );
-      return {
-        shares: position.totalShares.toString(),
-        shareValue: position.exchangeRate.toString(),
-        estimatedLbtcValue: position.position.toString(),
-        vault: 'Bitcoin Earn',
-        chain: config.name,
-      };
-    } catch (err) {
-      return {
-        shares: '',
-        shareValue: '',
-        estimatedLbtcValue: '',
-        vault: 'Bitcoin Earn',
-        chain: config.name,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Failed to fetch vault positions',
       };
     }
   },
@@ -1233,207 +1053,6 @@ export const prepareClaimLbtcDeposit: ToolDefinition<
       },
       description: `Claim LBTC from deposit ${depositTxHash.slice(0, 10)}... on ${config.name}. Your wallet will prompt you to sign the mint transaction.`,
     };
-  },
-};
-
-// ─── Cancel Withdrawal Tool ────────────────────────────────────────
-
-export const prepareCancelEarnWithdrawal: ToolDefinition<
-  { address: string; chainId: number; txHash?: string },
-  PreparedTx | ValidationFailure
-> = {
-  name: 'prepare_cancel_earn_withdrawal',
-  description:
-    "Cancel a Bitcoin Earn withdrawal that has not been fulfilled, open or expired. Looks up the user's cancellable withdrawals first; refuses if there are none, and asks for txHash when there is more than one. Returns the cancel transaction parameters, including the request the queue needs.",
-  parameters: CancelWithdrawalSchema as Record<string, unknown>,
-  schema: CancelWithdrawalZod,
-  execute: async (params) => {
-    const parsed = CancelWithdrawalZod.safeParse(params);
-    if (!parsed.success) {
-      return {
-        valid: false,
-        missing: [],
-        errors: parsed.error.issues.map((i) => i.message),
-        note: 'Surface the listed errors to the user and re-prompt with valid input.',
-      };
-    }
-    const { address, chainId, txHash } = parsed.data;
-    const config = getChainConfig(chainId);
-
-    let data: EarnWithdrawals;
-    try {
-      data = (await withTimeout(
-        getEarnWithdrawals({
-          account: address as Address,
-          chainId: config.chainId,
-          env: config.env,
-        }),
-        15_000,
-        'getEarnWithdrawals',
-      )) as EarnWithdrawals;
-    } catch (err) {
-      return {
-        valid: false,
-        missing: [],
-        errors: [
-          err instanceof Error
-            ? `Could not verify active withdrawals before cancelling: ${err.message}`
-            : 'Could not verify active withdrawals before cancelling.',
-        ],
-        note: 'Backend issue. Ask the user to retry in a moment, or to verify via get_earn_withdrawals first.',
-      };
-    }
-
-    // An expired request still holds its shares until it is cancelled.
-    const cancellable = [...data.open, ...data.expired];
-    if (cancellable.length === 0) {
-      return {
-        valid: false,
-        missing: [],
-        errors: [
-          `No active withdrawal found for ${address} on ${config.name}. There is nothing to cancel.`,
-        ],
-        note: 'Tell the user there is no active withdrawal to cancel. If they think there should be, suggest get_earn_withdrawals to inspect their full withdrawal history.',
-      };
-    }
-
-    let target: EarnWithdrawal | undefined;
-    if (txHash) {
-      target = cancellable.find(
-        (w) => w.txHash.toLowerCase() === txHash.toLowerCase(),
-      );
-      if (!target) {
-        return {
-          valid: false,
-          missing: [],
-          errors: [
-            `No open or expired withdrawal with request tx ${txHash} for ${address} on ${config.name}.`,
-          ],
-          note: `Cancellable withdrawals: ${cancellable.map((w) => `${w.txHash} (${w.shareAmount.toString()} shares)`).join(', ')}. Ask the user which one to cancel.`,
-        };
-      }
-    } else if (cancellable.length > 1) {
-      return {
-        valid: false,
-        missing: ['txHash'],
-        errors: [
-          `${address} has ${cancellable.length} cancellable withdrawals on ${config.name}; say which one to cancel.`,
-        ],
-        note: `Cancellable withdrawals: ${cancellable.map((w) => `${w.txHash} (${w.shareAmount.toString()} shares, deadline ${w.deadline})`).join(', ')}. Ask the user which one, then call prepare_cancel_earn_withdrawal again with its txHash.`,
-      };
-    } else {
-      target = cancellable[0];
-    }
-
-    if (!target.request) {
-      return {
-        valid: false,
-        missing: [],
-        errors: [
-          `The withdrawal ${target.txHash} was reported without the request the queue needs to cancel it.`,
-        ],
-        note: 'Tell the user this withdrawal cannot be cancelled from here right now, and to retry in a moment.',
-      };
-    }
-
-    return {
-      valid: true,
-      action: 'sdk_execute',
-      method: 'evm.cancelEarnWithdrawal',
-      params: { chainId: config.chainId, request: target.request },
-      description: `Cancel pending Bitcoin Earn withdrawal on ${config.name}. Withdrawal: ${target.shareAmount.toString()} shares (request tx ${target.txHash}, deadline ${target.deadline}). Your wallet will prompt you to sign the cancellation transaction.`,
-    };
-  },
-};
-
-// ─── Vault Withdrawals Tool ────────────────────────────────────────
-
-export const getEarnWithdrawalsTool: ToolDefinition<
-  { address: string; chainId: number },
-  {
-    withdrawals: {
-      open: Array<{
-        txHash: string;
-        shareAmount: string;
-        deadline: number;
-        timestamp: number;
-      }>;
-      fulfilled: Array<{
-        txHash: string;
-        shareAmount: string;
-        amount: string;
-        fulfilledTxHash: string | null;
-      }>;
-      cancelled: Array<{
-        txHash: string;
-        shareAmount: string;
-        timestamp: number;
-      }>;
-      expired: Array<{
-        txHash: string;
-        shareAmount: string;
-        timestamp: number;
-      }>;
-    };
-    chain: string;
-    error?: string;
-  }
-> = {
-  name: 'get_earn_withdrawals',
-  description:
-    'Get all vault withdrawals for an address, including open (pending), fulfilled, cancelled, and expired withdrawals.',
-  parameters: AddressAndChainSchema as Record<string, unknown>,
-  schema: AddressAndChainZod,
-  execute: async (params) => {
-    const { address, chainId } = AddressAndChainZod.parse(params);
-    const config = getChainConfig(chainId);
-    try {
-      const data = (await withTimeout(
-        getEarnWithdrawals({
-          account: address as Address,
-          chainId: config.chainId,
-          env: config.env,
-        }),
-        15_000,
-        'getEarnWithdrawals',
-      )) as EarnWithdrawals;
-      return {
-        withdrawals: {
-          open: data.open.map((w: EarnWithdrawal) => ({
-            txHash: w.txHash,
-            shareAmount: w.shareAmount.toString(),
-            deadline: w.deadline,
-            timestamp: w.timestamp,
-          })),
-          fulfilled: data.fulfilled.map((w: EarnWithdrawal) => ({
-            txHash: w.txHash,
-            shareAmount: w.shareAmount.toString(),
-            amount: w.amount?.toString() ?? 'unknown',
-            fulfilledTxHash: w.fulfilledTxHash ?? null,
-          })),
-          cancelled: data.cancelled.map((w: EarnWithdrawal) => ({
-            txHash: w.txHash,
-            shareAmount: w.shareAmount.toString(),
-            timestamp: w.timestamp,
-          })),
-          expired: data.expired.map((w: EarnWithdrawal) => ({
-            txHash: w.txHash,
-            shareAmount: w.shareAmount.toString(),
-            timestamp: w.timestamp,
-          })),
-        },
-        chain: config.name,
-      };
-    } catch (err) {
-      return {
-        withdrawals: { open: [], fulfilled: [], cancelled: [], expired: [] },
-        chain: config.name,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Failed to fetch vault withdrawals',
-      };
-    }
   },
 };
 
@@ -1533,7 +1152,6 @@ export const allTools: AnyToolDefinition[] = [
   getExchangeRate,
   getDepositStatusTool,
   getRedemptionStatusTool,
-  getEarnStrategiesTool,
   getLbtcDefiOpportunitiesTool,
   getDepositBtcAddress,
   checkFeeAuthorization,
@@ -1543,18 +1161,13 @@ export const allTools: AnyToolDefinition[] = [
   prepareLbtcToBtc,
   prepareLbtcToBtcb,
   prepareRedeemBtcb,
-  prepareEarnDeposit,
-  prepareEarnWithdrawal,
-  prepareCancelEarnWithdrawal,
   getLbtcApy,
-  getEarnPositions,
   prepareClaimLbtcDeposit,
   getMorphoLbtcMarkets,
   prepareMorphoSupplyCollateral,
   prepareMorphoBorrow,
   prepareMorphoRepay,
   getMorphoPosition,
-  getEarnWithdrawalsTool,
   getPositionsSummaryTool,
 ];
 

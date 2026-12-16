@@ -90,10 +90,8 @@ dispatches on the asset in the parameters rather than on the method name.
 | BTC      | `sdk.chain.btc.deposit()`       | BTC → LBTC or BTC.b (dispatches `assetOut`)  |
 | BTC      | `sdk.chain.btc.deploy()`        | BTC → a DeFi vault position                  |
 | EVM      | `sdk.chain.evm.deposit()`       | BTC.b → LBTC                                 |
-| EVM      | `sdk.chain.evm.withdraw()`      | LBTC or BTC.b → BTC, and vault exits         |
-| EVM      | `sdk.chain.evm.deploy()`        | LBTC or BTC.b → a DeFi vault position        |
+| EVM      | `sdk.chain.evm.withdraw()`      | LBTC or BTC.b → BTC                          |
 | EVM      | `sdk.chain.evm.claim()`         | Claim a pending BTC.b deposit as LBTC        |
-| EVM      | `sdk.chain.evm.cancelWithdraw()`| Cancel a queued vault withdrawal             |
 | Solana   | `sdk.chain.solana.deposit()`    | BTC.b → LBTC                                 |
 | Solana   | `sdk.chain.solana.withdraw()`   | LBTC or BTC.b → BTC or BTC.b                 |
 | Sui      | `sdk.chain.sui.withdraw()`      | LBTC → BTC                                   |

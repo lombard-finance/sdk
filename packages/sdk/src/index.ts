@@ -33,11 +33,9 @@ export type {
   DepositAddressOptions,
   DestinationChain,
   ExchangeRateOptions,
-  VaultWithdrawalsOptions,
   WithdrawalOptions,
 } from './client/ApiNamespace';
 export { ApiNamespace } from './client/ApiNamespace';
-// EarnWithdrawal, EarnWithdrawals exported via './vaults'
 export { createConfig } from './client/createConfig';
 export { createLombardSDK } from './client/createLombardSDK';
 export { LombardSDK } from './client/LombardSDK';
@@ -279,14 +277,9 @@ export {
 
 // EVM types and direct actions
 export type {
-  EvmCancelWithdrawParams,
-  EvmCancelWithdrawProgress,
   EvmClaimParams,
   EvmClaimPrepareParams,
   EvmClaimProgress,
-  EvmDeployParams,
-  EvmDeployPrepareParams,
-  EvmDeployProgress,
   EvmDepositBtcbParams,
   EvmDepositBtcbPrepareParams,
   EvmDepositBtcbProgress,
@@ -296,24 +289,16 @@ export type {
   EvmWithdrawLbtcParams,
   EvmWithdrawLbtcPrepareParams,
   EvmWithdrawLbtcProgress,
-  EvmWithdrawVaultParams,
-  EvmWithdrawVaultPrepareParams,
-  EvmWithdrawVaultProgress,
-  IEvmCancelWithdraw,
   IEvmClaim,
-  IEvmDeploy,
   IEvmDepositBtcb,
   IEvmWithdrawBtcb,
   IEvmWithdrawLbtc,
-  IEvmWithdrawVault,
 } from './chains/evm';
 export {
   EvmClaimStatus,
-  EvmDeployStatus,
   EvmDepositBtcbStatus,
   EvmWithdrawBtcbStatus,
   EvmWithdrawLbtcStatus,
-  EvmWithdrawVaultStatus,
 } from './chains/evm';
 
 // Note: Sync factory functions are intentionally
@@ -668,69 +653,6 @@ export {
   unstakeLBTC,
 } from './contract-functions/unstakeLBTC/unstakeLBTC';
 
-// Contract functions - VAULT READ:
-export {
-  getBtceShares,
-  type IGetBtceSharesParameters,
-} from './contract-functions/getBtceShares/getBtceShares';
-export {
-  getEarnPosition,
-  type IGetEarnPositionParameters,
-  type IGetEarnPositionResponse,
-} from './contract-functions/getEarnPosition/getEarnPosition';
-
-// Contract functions - VAULT WRITE:
-export {
-  cancelEarnWithdrawal,
-  type CancelEarnWithdrawalParameters,
-} from './contract-functions/cancelEarnWithdrawal/cancelEarnWithdrawal';
-export {
-  depositEarn,
-  type DepositEarnParameters,
-} from './contract-functions/depositEarn/depositEarn';
-export {
-  previewWithdrawEarn,
-  type PreviewWithdrawEarnParameters,
-  type PreviewWithdrawEarnResult,
-} from './contract-functions/previewWithdrawEarn/previewWithdrawEarn';
-export {
-  unwrapBtceToLbtcv,
-  type UnwrapBtceToLbtcvParameters,
-} from './contract-functions/unwrapBtceToLbtcv/unwrapBtceToLbtcv';
-export {
-  type EarnWithdrawQueue,
-  withdrawEarn,
-  type WithdrawEarnParameters,
-  type WithdrawEarnResult,
-} from './contract-functions/withdrawEarn/withdrawEarn';
-export {
-  wrapToBtce,
-  type WrapToBtceParameters,
-} from './contract-functions/wrapToBtce/wrapToBtce';
-// Part of CancelEarnWithdrawalParameters, so consumers need to be able to name it.
-export { type BoringWithdrawRequest } from './vaults/lib/ops/withdraw';
-
-// Vault:
-// Note: `cancelWithdraw`, `deposit`, `queueWithdraw` and their parameter types
-// were removed in 5.0.0. Use `cancelEarnWithdrawal`, `depositEarn`, and
-// `withdrawEarn` from the contract-functions exports above.
-export {
-  BTCE_VAULT_CHAINS,
-  BTCE_VAULT_CONTRACTS,
-  type BtceVaultChain,
-  type EarnWithdrawal,
-  type EarnWithdrawals,
-  getEarnApy,
-  type GetEarnApyParameters,
-  getEarnTVL,
-  type GetEarnTVLParameters,
-  getEarnWithdrawals,
-  getEarnWithdrawalsAllChains,
-  type GetEarnWithdrawalsAllChainsParameters,
-  type GetEarnWithdrawalsParameters,
-  isBtceVaultChain,
-} from './vaults';
-
 // Signer support (custom transaction signing):
 export {
   createAccountFromSigner,
@@ -809,13 +731,13 @@ export type {
   DeployParams,
   DepositParams,
   EvmCancelWithdrawStatus,
-  // EvmClaimStatus and EvmDeployStatus are deliberately absent. The claim
-  // action's own enum carries the `EvmClaimStatus` name now — it was
-  // `EvmDepositStatus`, which named the verb this action stopped being — and the
-  // core narrowing describes the same concept with a smaller member set.
-  // Exporting both is a duplicate identifier, and silently swapping which one
-  // wins would change what a consumer's type admits with no error at their call
-  // site. Both land when the EVM classes adopt the narrowings.
+  // EvmClaimStatus is deliberately absent. The claim action's own enum carries
+  // the `EvmClaimStatus` name now — it was `EvmDepositStatus`, which named the
+  // verb this action stopped being — and the core narrowing describes the same
+  // concept with a smaller member set. Exporting both is a duplicate
+  // identifier, and silently swapping which one wins would change what a
+  // consumer's type admits with no error at their call site. It lands when the
+  // EVM classes adopt the narrowings.
   //
   // EvmDepositStatus and EvmWithdrawStatus are reachable for the first time
   // here: the per-action aliases used to own those names, and the class rename

@@ -47,7 +47,6 @@ export default defineConfig({
         evm: path.resolve(__dirname, 'src/entries/evm.ts'),
         metrics: path.resolve(__dirname, 'src/entries/metrics.ts'),
         utils: path.resolve(__dirname, 'src/entries/utils.ts'),
-        vaults: path.resolve(__dirname, 'src/entries/vaults.ts'),
         strategies: path.resolve(__dirname, 'src/entries/strategies.ts'),
         defi: path.resolve(__dirname, 'src/entries/defi.ts'),
         bridge: path.resolve(__dirname, 'src/entries/bridge.ts'),

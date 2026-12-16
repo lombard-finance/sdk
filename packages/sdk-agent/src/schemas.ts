@@ -60,31 +60,9 @@ export const LbtcToBtcbZod = z.object({
 
 export const BalanceZod = AddressAndChainZod;
 
-export const StrategiesZod = z.object({
-  chainId: z
-    .number()
-    .optional()
-    .describe(
-      "Chain ID to filter strategies (optional, returns all if omitted)",
-    ),
-});
-
 export const DepositBtcZod = AddressAndChainZod;
 
-export const DeployToVaultZod = z.object({
-  amount: amount.describe("Amount of LBTC to deploy"),
-  chainId: chainId,
-});
-
 export const LbtcApyZod = z.object({});
-
-export const VaultWithdrawalZod = z.object({
-  amount: amount.describe("Amount of vault shares to withdraw"),
-  address: evmAddress.describe(
-    "EVM wallet address requesting the withdrawal. Used to check for an existing active withdrawal (only one is allowed per user per vault).",
-  ),
-  chainId: chainId,
-});
 
 export const ClaimDepositZod = z.object({
   depositTxHash: z
@@ -110,7 +88,7 @@ export const TokenInfoZod = z.object({
     .string()
     .optional()
     .describe(
-      "Free-text token name or symbol (e.g. 'BTCe', 'LBTC', 'Bitcoin Earn vault share').",
+      "Free-text token name or symbol (e.g. 'LBTC', 'BTC.b').",
     ),
   address: z
     .string()
@@ -122,22 +100,6 @@ export const TokenInfoZod = z.object({
     .number()
     .optional()
     .describe("Chain ID for an address-based lookup."),
-});
-
-// ─── Cancel Withdrawal Schema ──────────────────────────────────────
-
-export const CancelWithdrawalZod = z.object({
-  address: evmAddress.describe(
-    "EVM wallet address that owns the active withdrawal being cancelled.",
-  ),
-  chainId: chainId,
-  txHash: z
-    .string()
-    .regex(/^0x[0-9a-fA-F]{64}$/, "txHash must be 0x + 64 hex chars")
-    .optional()
-    .describe(
-      "Request transaction hash of the withdrawal to cancel, from get_earn_withdrawals. Required when the user has more than one open or expired withdrawal.",
-    ),
 });
 
 // ─── Address-Only Schema ───────────────────────────────────────────
@@ -223,7 +185,6 @@ function toJsonSchema(zodSchema: z.ZodType): JsonObjectSchema {
   return zodToJsonSchema(zodSchema, { target: "openAi" }) as JsonObjectSchema;
 }
 
-export const CancelWithdrawalSchema = toJsonSchema(CancelWithdrawalZod);
 export const AddressOnlySchema = toJsonSchema(AddressOnlyZod);
 export const AddressAndChainSchema = toJsonSchema(AddressAndChainZod);
 export const ExchangeRateSchema = toJsonSchema(ExchangeRateZod);
@@ -231,11 +192,8 @@ export const StakeSchema = toJsonSchema(StakeZod);
 export const LbtcToBtcSchema = toJsonSchema(LbtcToBtcZod);
 export const LbtcToBtcbSchema = toJsonSchema(LbtcToBtcbZod);
 export const BalanceSchema = toJsonSchema(BalanceZod);
-export const StrategiesSchema = toJsonSchema(StrategiesZod);
 export const DepositBtcSchema = toJsonSchema(DepositBtcZod);
-export const DeployToVaultSchema = toJsonSchema(DeployToVaultZod);
 export const LbtcApySchema = toJsonSchema(LbtcApyZod);
-export const VaultWithdrawalSchema = toJsonSchema(VaultWithdrawalZod);
 export const ClaimDepositSchema = toJsonSchema(ClaimDepositZod);
 export const OpportunitiesSchema = toJsonSchema(OpportunitiesZod);
 export const TokenBalanceSchema = toJsonSchema(TokenBalanceZod);

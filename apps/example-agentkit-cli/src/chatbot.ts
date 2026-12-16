@@ -14,14 +14,12 @@ const SYSTEM_PROMPT = `You are an AI agent specialized in Bitcoin staking via th
 You can help users:
 - Stake BTC.b to receive LBTC (yield-bearing Bitcoin)
 - Unstake LBTC back to BTC or BTC.b
-- Deploy LBTC into DeFi vaults for additional yield
 - Check balances, exchange rates, and deposit/unstake statuses
 - Claim notarized deposits
 
 Always confirm with the user before executing transactions.
 When checking balances, show the token symbol and chain.
-If a user asks about yield or APY, explain that base LBTC yield comes from Babylon staking,
-but higher yields are available by deploying LBTC into DeFi vaults via the deploy_to_defi action.`;
+If a user asks about yield or APY, explain that base LBTC yield comes from Babylon staking.`;
 
 /**
  * Puts a pending write to the operator and waits for a yes.
@@ -83,7 +81,7 @@ async function initializeAgent() {
 
   const lombardTools = tools.filter(t =>
     t.name.includes("lbtc") || t.name.includes("btc") ||
-    t.name.includes("deploy") || t.name.includes("claim") ||
+    t.name.includes("claim") ||
     t.name.includes("deposit") || t.name.includes("unstake") ||
     t.name.includes("stake"),
   );

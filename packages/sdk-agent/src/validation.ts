@@ -222,21 +222,6 @@ export function validateRedeemBtcbInputs(params: {
   };
 }
 
-/** Validates the inputs to prepare_earn_deposit / prepare_earn_withdrawal. */
-export function validateAmountInputs(params: {
-  amount: unknown;
-}): ValidationResult {
-  if (!isPositiveAmount(params.amount)) {
-    return {
-      valid: false,
-      missing: [],
-      errors: ["amount must be a positive numeric string (e.g. '0.5')"],
-      note: "Surface the listed errors to the user and re-prompt; do not retry the tool with the same arguments.",
-    };
-  }
-  return { valid: true };
-}
-
 /**
  * Resolves the partner ID used for BTC deposit address generation.
  *

@@ -226,12 +226,12 @@ export type {
   DeployParams,
   DepositParams,
   EvmCancelWithdrawStatus,
-  // EvmClaimStatus and EvmDeployStatus are deliberately absent. Each name is
-  // already taken by a v5 alias of EvmOperationStatus, and the v6 narrowing
-  // describes the same concept with a smaller member set. Exporting both is a
-  // duplicate identifier, and silently swapping which one wins would change what
-  // a consumer's type admits with no error at their call site. They land when
-  // the EVM classes adopt the narrowings, as a named breaking change.
+  // EvmClaimStatus is deliberately absent. The name is already taken by the
+  // claim action's alias of EvmOperationStatus, and the v6 narrowing describes
+  // the same concept with a smaller member set. Exporting both is a duplicate
+  // identifier, and silently swapping which one wins would change what a
+  // consumer's type admits with no error at their call site. It lands when the
+  // EVM classes adopt the narrowings, as a named breaking change.
   //
   // EvmDepositStatus and EvmWithdrawStatus are here for the first time: those
   // names used to be taken by the per-action aliases, and the class rename

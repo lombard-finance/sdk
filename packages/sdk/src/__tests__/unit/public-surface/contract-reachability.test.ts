@@ -48,10 +48,10 @@ const PUBLIC_CONTRACT_MODULES = [
  * No exemption list, and two reasons it is not needed.
  *
  * The standing type assertion in `steps.ts` is a bare `const`, never exported,
- * so it is not a name this check can ask about. And `EvmDeployStatus` — the one
- * contract member deliberately withheld from the entry points, because v5
- * already exports that name as an alias of a wider type — is reachable anyway
- * *as a name*, since the v5 alias occupies it.
+ * so it is not a name this check can ask about. And `EvmClaimStatus` — the one
+ * contract member deliberately withheld from the entry points, because the
+ * claim action already exports that name as an alias of a wider type — is
+ * reachable anyway *as a name*, since the alias occupies it.
  *
  * That second case is the limit of a name-based check: it can prove a name is
  * importable, not that it resolves to the declaration in this module. Here the

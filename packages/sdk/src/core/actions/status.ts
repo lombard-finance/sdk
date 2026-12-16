@@ -49,8 +49,8 @@ export const ActionStatus = {
    *
    * The one terminal that is new in this release. The vault exit reported
    * `COMPLETED` while the withdrawal was still queued, so a UI reading it
-   * literally told users an unsettled request had settled. `cancelWithdraw()`
-   * remains valid from here, which `COMPLETED` never implied.
+   * literally told users an unsettled request had settled. A cancel remains
+   * valid from here, which `COMPLETED` never implied.
    */
   QUEUED: 'queued',
   /** Done. Nothing further is pending. */
@@ -129,16 +129,6 @@ export type EvmWithdrawStatus = Extract<
   | 'completed'
 >;
 
-export type EvmDeployStatus = Extract<
-  ActionStatus,
-  | 'idle'
-  | 'needs_approval'
-  | 'needs_deposit_authorization'
-  | 'ready'
-  | 'confirming'
-  | 'completed'
->;
-
 /** The vault exit, which ends `QUEUED` rather than `COMPLETED`. */
 export type EvmVaultWithdrawStatus = Extract<
   ActionStatus,
@@ -212,7 +202,6 @@ export type StarknetWithdrawStatus = Extract<
 export type ReachableActionStatus =
   | EvmDepositStatus
   | EvmWithdrawStatus
-  | EvmDeployStatus
   | EvmVaultWithdrawStatus
   | EvmClaimStatus
   | EvmCancelWithdrawStatus

@@ -74,11 +74,6 @@
       "import": "./dist/utils.js",
       "require": "./dist/utils.cjs"
     },
-    "./vaults": {
-      "types": "./dist/types/entries/vaults.d.ts",
-      "import": "./dist/vaults.js",
-      "require": "./dist/vaults.cjs"
-    },
     "./strategies": {
       "types": "./dist/types/entries/strategies.d.ts",
       "import": "./dist/strategies.js",
@@ -186,9 +181,6 @@
       ],
       "utils": [
         "./dist/entries/utils.d.ts"
-      ],
-      "vaults": [
-        "./dist/entries/vaults.d.ts"
       ],
       "strategies": [
         "./dist/entries/strategies.d.ts"

@@ -1,10 +1,10 @@
 /**
  * How far each v5 class is from its v6 interface
  *
- * B4 asks whether the sixteen v5 classes satisfy the interfaces Stage B lands.
+ * B4 asks whether the thirteen v5 classes satisfy the interfaces Stage B lands.
  * Today none of them fully does — `authorize()`, `monitor()`, `applicableSteps`
  * and `route` are what stages C to F add — so asserting conformance now would
- * just fail sixteen times and say nothing useful.
+ * just fail thirteen times and say nothing useful.
  *
  * Instead this measures the gap and snapshots it. The snapshot is the stage
  * tracker: as each chain lands, its rows shrink, and the diff is the review
@@ -22,12 +22,9 @@ import { BtcDeployLbtc } from '../../../../chains/btc/actions/deploy-lbtc/BtcDep
 import { BtcDepositBtcb } from '../../../../chains/btc/actions/deposit-btcb/BtcDepositBtcb';
 import { BtcDepositLbtc } from '../../../../chains/btc/actions/deposit-lbtc/BtcDepositLbtc';
 import { EvmClaim } from '../../../../chains/evm/actions/claim/EvmClaim';
-import { EvmDeploy } from '../../../../chains/evm/actions/deploy/EvmDeploy';
 import { EvmDepositBtcb } from '../../../../chains/evm/actions/deposit-btcb/EvmDepositBtcb';
 import { EvmWithdrawBtcb } from '../../../../chains/evm/actions/withdraw-btcb/EvmWithdrawBtcb';
 import { EvmWithdrawLbtc } from '../../../../chains/evm/actions/withdraw-lbtc/EvmWithdrawLbtc';
-import { EvmCancelWithdraw } from '../../../../chains/evm/actions/withdraw-vault/EvmCancelWithdraw';
-import { EvmWithdrawVault } from '../../../../chains/evm/actions/withdraw-vault/EvmWithdrawVault';
 import { SolanaDepositBtcb } from '../../../../chains/solana/actions/deposit-btcb/SolanaDepositBtcb';
 import { SolanaWithdrawBtcb } from '../../../../chains/solana/actions/withdraw-btcb/SolanaWithdrawBtcb';
 import { SolanaWithdrawLbtc } from '../../../../chains/solana/actions/withdraw-lbtc/SolanaWithdrawLbtc';
@@ -102,13 +99,6 @@ const SUBJECTS: Subject[] = [
     target: 'FeeAuthorizedAction',
   },
   { name: 'EvmClaim', ctor: EvmClaim, target: 'ClaimableAction' },
-  { name: 'EvmDeploy', ctor: EvmDeploy, target: 'Action' },
-  { name: 'EvmWithdrawVault', ctor: EvmWithdrawVault, target: 'Action' },
-  {
-    name: 'EvmCancelWithdraw',
-    ctor: EvmCancelWithdraw,
-    target: 'CancellableAction',
-  },
   { name: 'SolanaDepositBtcb', ctor: SolanaDepositBtcb, target: 'Action' },
   { name: 'SolanaWithdrawLbtc', ctor: SolanaWithdrawLbtc, target: 'Action' },
   { name: 'SolanaWithdrawBtcb', ctor: SolanaWithdrawBtcb, target: 'Action' },
@@ -142,8 +132,8 @@ function missingMembers(subject: Subject): string[] {
 }
 
 describe('v5 to v6 interface conformance', () => {
-  it('covers all sixteen classes', () => {
-    expect(SUBJECTS).toHaveLength(16);
+  it('covers all thirteen classes', () => {
+    expect(SUBJECTS).toHaveLength(13);
   });
 
   it('assigns every class a target interface', () => {
@@ -169,7 +159,7 @@ describe('v5 to v6 interface conformance', () => {
 
   /**
    * The members every class already has are the ones the interfaces were shaped
-   * around, so losing one would break all sixteen at once. Asserted separately
+   * around, so losing one would break all thirteen at once. Asserted separately
    * from the snapshot so the failure names the member rather than showing a diff.
    */
   it.each(SUBJECTS.map((s) => [s.name, s] as const))(

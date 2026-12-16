@@ -4,7 +4,11 @@
 
 Requires `@lombard.finance/sdk@6.0.0`, for the same reason as `@lombard.finance/sdk-agent@0.3.0`: the SDK is a dependency rather than a peer, so the published `0.2.0` pins `5.5.0` and cannot be made to run against 6.0.0.
 
-Action names and the approval policy from 0.3.0 are unchanged. Only the SDK underneath moves.
+The approval policy from 0.3.0 is unchanged.
+
+### Removed
+
+- **`deploy_to_earn` and `DeployToDefiSchema`.** The action deposited through `depositEarn`, which `@lombard.finance/sdk@6.0.0` removes. An agent that still needs the deposit makes it with its own contract calls. Remove `"deploy_to_earn"` from any action allowlist.
 
 ### Fixed
 

@@ -4,7 +4,13 @@
 
 Requires `@lombard.finance/sdk@6.0.0`. The SDK is a dependency here rather than a peer, and the publish step rewrites `workspace:*` dependencies to the exact version — so each release on the registry pins the 5.x SDK it was built with (`0.4.0` pins `5.10.0`) and installs the pre-6.0.0 API no matter what the consumer asks for. A new version is the only way to ship an agent that runs against 6.0.0.
 
-No tool names, dispatch methods or schemas change in this release. The eleven `btc.*` / `evm.*` dispatch methods and the three `morpho.*` methods are exactly as in 0.4.0, so an app layer that routes on `method` needs no edit. What changed is which SDK the prepared calls are dispatched against: see the SDK's own 6.0.0 entry, and the migration guide at https://docs.lombard.finance/build/sdk/migrating-to-v6.
+Apart from the Bitcoin Earn tools removed below, no tool names, dispatch methods or schemas change in this release. The seven remaining `btc.*` / `evm.*` dispatch methods and the three `morpho.*` methods are exactly as in 0.4.0, so an app layer that routes on `method` needs no edit for them. What changed is which SDK the prepared calls are dispatched against: see the SDK's own 6.0.0 entry, and the migration guide at https://docs.lombard.finance/build/sdk/migrating-to-v6.
+
+## Removed
+
+- **The Bitcoin Earn tools**, because the `@lombard.finance/sdk` functions they read or dispatched to are removed in 6.0.0: `get_earn_strategies` (`getEarnStrategiesTool`), `prepare_earn_deposit` (`prepareEarnDeposit`), `prepare_earn_withdrawal` (`prepareEarnWithdrawal`), `prepare_cancel_earn_withdrawal` (`prepareCancelEarnWithdrawal`), `get_earn_positions` (`getEarnPositions`) and `get_earn_withdrawals` (`getEarnWithdrawalsTool`). `allTools` and `toolsByName` no longer include them, and the `evm.earnDeposit`, `evm.earnWithdrawal` and `evm.cancelEarnWithdrawal` dispatch methods are no longer emitted. An app that still offers these flows builds them on its own contract calls.
+- **Their schemas:** `StrategiesSchema` / `StrategiesZod`, `DeployToVaultSchema` / `DeployToVaultZod` and `VaultWithdrawalSchema` / `VaultWithdrawalZod`.
+- **BTCe in the asset glossary.** `get_token_info` and the system prompt no longer describe it, since its addresses came from the removed `BTCE_VAULT_CONTRACTS`.
 
 ## Fixed
 
