@@ -59,6 +59,12 @@ describe('patched transitive dependencies', () => {
     }
   });
 
+  it('locks no vue-template-compiler', () => {
+    // Every release is affected and none is patched; it only ever arrived
+    // through vite-plugin-dts 3, which no package builds with.
+    expect(lockedVersions('vue-template-compiler')).toEqual([]);
+  });
+
   it('parses TOML the way the Anchor workspace loader does', () => {
     const toml = requireFromTest('toml');
     const parsed = toml.parse(
@@ -179,6 +185,34 @@ describe('patched dependency advisories (medium and low severity)', () => {
     expect(requests[0].id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
+  });
+
+  it('locks bigint-buffer only as the pure-JS shim', () => {
+    // bigint-buffer 1.1.5 is the last release, and its native binding has no
+    // input checks. The shim keeps the API and validates every argument.
+    const locked = {
+      shim: lockfile.includes(
+        'resolution: "@layerzerolabs/bigint-buffer-shim@npm:',
+      ),
+      original: lockfile.includes('resolution: "bigint-buffer@npm:'),
+    };
+    expect(locked).toEqual({ shim: true, original: false });
+  });
+
+  it('encodes SPL token amounts through the shim', () => {
+    const { PublicKey } = requireFromTest('@solana/web3.js');
+    const { createTransferCheckedInstruction } =
+      requireFromTest('@solana/spl-token');
+    const key = new PublicKey('11111111111111111111111111111111');
+    const maxU64 = 2n ** 64n - 1n;
+    const transfer = (amount: bigint) =>
+      createTransferCheckedInstruction(key, key, key, key, amount, 8);
+
+    expect(Buffer.from(transfer(maxU64).data).toString('hex')).toBe(
+      '0cffffffffffffffff08',
+    );
+    // The old package truncated an amount past u64 and encoded the remainder.
+    expect(() => transfer(maxU64 + 1n)).toThrow(RangeError);
   });
 
   it('leaves typedoc a minimatch that still exposes matchOne', () => {
