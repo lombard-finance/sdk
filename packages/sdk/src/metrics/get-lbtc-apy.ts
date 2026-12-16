@@ -1,48 +1,8 @@
 import axios from 'axios';
 import BigNumber from 'bignumber.js';
-import { Address, zeroAddress } from 'viem';
 
 import { getApiConfig } from '../common/api-config';
 import { IEnvParam } from '../common/parameters';
-
-type Response = {
-  lbtc_base_apy: number;
-  lbtc_effective_apy: number;
-};
-
-export type LbtcApy = {
-  /**
-   * The base APY for LBTC, representing the nominal yield without any bonuses
-   * or adjustments.
-   */
-  baseApy: BigNumber;
-  /**
-   * The effective APY for LBTC, including any additional rewards,
-   * compounding effects, or protocol-specific incentives.
-   */
-  effectiveApy: BigNumber;
-};
-
-/** Returns the current APY (annual percentage yield) for LBTC. */
-export async function getApy({
-  account,
-  env,
-}: {
-  /** The optional account address. Pass it for more accurate APY data. */
-  account?: Address;
-} & IEnvParam) {
-  const { baseApiUrl } = getApiConfig(env);
-
-  const url = `${baseApiUrl}/api/v1/analytics/${account || zeroAddress}/apy`;
-  const { data } = await axios.get<Response>(url);
-
-  const apy: LbtcApy = {
-    baseApy: BigNumber(data.lbtc_base_apy),
-    effectiveApy: BigNumber(data.lbtc_effective_apy),
-  };
-
-  return apy;
-}
 
 type EstimatedApyResponse = { lbtc_estimated_apy: number };
 export type LbtcEstimatedApy = {
