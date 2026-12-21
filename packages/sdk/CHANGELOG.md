@@ -7,7 +7,7 @@
 
 ### Changed
 
-- The same strategy readers no longer reject with the axios error. The axios error holds the request config, and with it the `Authorization: Bearer` header, so an error reporter that serialised it sent the wallet JWT along. Every failure other than the API's 401, including a 403, a 5xx and a timeout, is now a plain `Error` carrying the response's message. Code that read `error.response` or checked `axios.isAxiosError()` on these rejections will no longer find either.
+- The same strategy readers no longer reject with the axios error, which holds the request config and with it the `Authorization: Bearer` header. Every failure other than the API's 401, including a 403, a 5xx and a timeout, is now a plain `Error` carrying the response's message. Code that read `error.response` or checked `axios.isAxiosError()` on these rejections will no longer find either.
 
 # 5.12.0
 
