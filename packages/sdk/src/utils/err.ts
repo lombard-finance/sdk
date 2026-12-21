@@ -113,6 +113,24 @@ export class UnauthorizedWalletJwtError extends Error {
 }
 
 /**
+ * Whether a failed request was answered with an HTML error page.
+ *
+ * The API answers in JSON. An HTML page comes from a CDN or WAF in front of it,
+ * which blocks a request it never forwarded, so its 401 or 403 says nothing
+ * about the wallet JWT the request carried. A response with no body or no
+ * content type is still read as the API's own.
+ */
+export function isHtmlErrorPage(error: unknown): boolean {
+  const contentType = (error as AxiosError)?.response?.headers?.[
+    'content-type'
+  ];
+  return (
+    typeof contentType === 'string' &&
+    contentType.toLowerCase().includes('text/html')
+  );
+}
+
+/**
  * Thrown when a permit challenge cannot be redeemed because the wallet already
  * has an active stake-and-bake signature on file.
  *

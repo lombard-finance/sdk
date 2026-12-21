@@ -4,7 +4,11 @@ import { Address } from 'viem';
 import { getApiConfig } from '../../../common/api-config';
 import { ChainId } from '../../../common/chains';
 import { IEnvParam } from '../../../common/parameters';
-import { UnauthorizedWalletJwtError } from '../../../utils/err';
+import {
+  getErrorMessage,
+  isHtmlErrorPage,
+  UnauthorizedWalletJwtError,
+} from '../../../utils/err';
 import { resolveStrategy, StrategyId } from '../config';
 
 /**
@@ -82,9 +86,10 @@ const USER_STRATEGY_REQUEST_TIMEOUT_MS = 20_000;
 
 /**
  * Thin axios.get wrapper that injects the wallet JWT as
- * `Authorization: Bearer …` (the v2 API standard) and surfaces 401s as a
- * tagged `UnauthorizedWalletJwtError` so consumers can trigger a re-login
- * without inspecting raw axios error shapes.
+ * `Authorization: Bearer …` (the v2 API standard) and surfaces the API's 401s
+ * as a tagged `UnauthorizedWalletJwtError` so consumers can trigger a re-login
+ * without inspecting raw axios error shapes. A 401 served as an HTML page by a
+ * CDN or WAF in front of the API is a plain `Error` instead.
  */
 export async function userAuthorizedGet<T>(
   url: string,
@@ -101,6 +106,12 @@ export async function userAuthorizedGet<T>(
     return data;
   } catch (err) {
     if (err instanceof AxiosError && err.response?.status === 401) {
+      // An HTML 401 is an edge block, not the API refusing the JWT. Only its
+      // message is passed on: the axios error carries the request config, and
+      // with it the Authorization header.
+      if (isHtmlErrorPage(err)) {
+        throw new Error(getErrorMessage(err));
+      }
       throw new UnauthorizedWalletJwtError(url);
     }
     throw err;

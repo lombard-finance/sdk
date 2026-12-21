@@ -1,3 +1,10 @@
+# 5.12.1
+
+### Fixed
+
+- `resolveDepositBtcAddress()` no longer reports an HTML error page as a rejected wallet JWT. A CDN or WAF in front of the API answers a blocked request with an HTML 403, and the function raised `UnauthorizedWalletJwtError` for it, so a consumer that re-logs on that error dropped a valid session for a request the API never received. An HTML 401 or 403 is now a plain `Error` whose message starts with `HTTP error 403` (or `401`). A 401 or 403 from the API itself, in JSON or with no body, is still `UnauthorizedWalletJwtError`.
+- The wallet-JWT strategy readers (`getStrategyUserPosition`, `getUserPositionHistory`, `getUserActivityFeed`, `getUserWithdrawals`, `getStrategyRatesHistory`, `getStrategyNavHistory`) apply the same rule to their 401s: an HTML 401 is a plain `Error` with the same message, not the axios error, which carries the request's `Authorization` header.
+
 # 5.12.0
 
 ## 🚨 BREAKING CHANGES

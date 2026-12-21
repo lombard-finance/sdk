@@ -16,10 +16,28 @@ const mockedAxios = vi.mocked(axios);
 const post = vi.fn();
 
 /** An axios rejection as the real client raises it: an Error with a response. */
-function axiosFailure(status: number, message: string) {
+function axiosFailure(
+  status: number,
+  message: string,
+  headers: Record<string, string> = {},
+) {
   return Object.assign(new Error(message), {
     isAxiosError: true,
-    response: { status, data: { message } },
+    response: { status, data: { message }, headers },
+  });
+}
+
+/** An HTML block page served by an edge in front of the gateway. */
+function edgeBlockPage(status: number) {
+  return Object.assign(new Error(`Request failed with status code ${status}`), {
+    isAxiosError: true,
+    response: {
+      status,
+      // Over HTTP/2 there is no reason phrase, so browsers report none.
+      statusText: '',
+      data: `<!DOCTYPE HTML><HTML><BODY><H1>${status} ERROR</H1></BODY></HTML>`,
+      headers: { 'content-type': 'text/html' },
+    },
   });
 }
 
@@ -125,6 +143,33 @@ describe('resolveDepositBtcAddress', () => {
       UnauthorizedWalletJwtError,
     );
   });
+
+  it("reports the API's JSON refusal as UnauthorizedWalletJwtError", async () => {
+    post.mockRejectedValue(
+      axiosFailure(401, 'Invalid or expired token', {
+        'content-type': 'application/json',
+      }),
+    );
+
+    await expect(resolveDepositBtcAddress(params)).rejects.toBeInstanceOf(
+      UnauthorizedWalletJwtError,
+    );
+  });
+
+  // An edge block page never reached the gateway, so it says nothing about
+  // the JWT, and treating it as a refusal would sign the caller out.
+  it.each([401, 403])(
+    'reports an HTML %i page from the edge as a plain error',
+    async status => {
+      post.mockRejectedValue(edgeBlockPage(status));
+
+      const error = await resolveDepositBtcAddress(params).catch(e => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(UnauthorizedWalletJwtError);
+      expect(error.message).toBe(`HTTP error ${status}`);
+    },
+  );
 
   it('answers a sanctioned destination the same way the v1 route does', async () => {
     post.mockRejectedValue(

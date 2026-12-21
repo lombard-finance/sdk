@@ -10,7 +10,11 @@ import type {
 } from '../../common/chains';
 import type { IEnvParam } from '../../common/parameters';
 import { Token } from '../../tokens/token-addresses';
-import { getErrorMessage, UnauthorizedWalletJwtError } from '../../utils/err';
+import {
+  getErrorMessage,
+  isHtmlErrorPage,
+  UnauthorizedWalletJwtError,
+} from '../../utils/err';
 import {
   isSanctionedAddressError,
   SANCTIONED_ADDRESS,
@@ -144,7 +148,9 @@ export function canResolveDepositBtcAddressWithJwt(
  * @param {Env} parameters.env - The optional environment identifier.
  *
  * @throws {UnauthorizedWalletJwtError} when the gateway refuses the JWT (401)
- * or the JWT does not authorise the requested address (403).
+ * or the JWT does not authorise the requested address (403). An HTML error
+ * page from a CDN or WAF in front of the gateway is a plain `Error` instead,
+ * whatever its status.
  *
  * @returns {Promise<string>} The BTC deposit address.
  */
@@ -206,10 +212,12 @@ export async function resolveDepositBtcAddress({
     // Read the status off the shape rather than through `instanceof AxiosError`
     // so a rejection that crossed a module boundary is still recognised. Both
     // statuses are the JWT being refused: 401 a token the route will not accept
-    // at all, 403 one that does not authorise the requested address.
+    // at all, 403 one that does not authorise the requested address. An HTML
+    // page with either status is an edge block the gateway never saw, and
+    // reporting it as a refused JWT would sign the caller out for nothing.
     const status = (error as AxiosError)?.response?.status;
 
-    if (status === 401 || status === 403) {
+    if ((status === 401 || status === 403) && !isHtmlErrorPage(error)) {
       throw new UnauthorizedWalletJwtError(RESOLVE_ADDRESS_URL);
     }
 
