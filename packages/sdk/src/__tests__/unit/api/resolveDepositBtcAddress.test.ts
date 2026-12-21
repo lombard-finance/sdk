@@ -16,30 +16,38 @@ const mockedAxios = vi.mocked(axios);
 const post = vi.fn();
 
 /** An axios rejection as the real client raises it: an Error with a response. */
-function axiosFailure(
-  status: number,
-  message: string,
-  headers: Record<string, string> = {},
-) {
+function axiosFailure(status: number, message: string) {
   return Object.assign(new Error(message), {
-    isAxiosError: true,
-    response: { status, data: { message }, headers },
-  });
-}
-
-/** An HTML block page served by an edge in front of the gateway. */
-function edgeBlockPage(status: number) {
-  return Object.assign(new Error(`Request failed with status code ${status}`), {
     isAxiosError: true,
     response: {
       status,
-      // Over HTTP/2 there is no reason phrase, so browsers report none.
-      statusText: '',
-      data: `<!DOCTYPE HTML><HTML><BODY><H1>${status} ERROR</H1></BODY></HTML>`,
-      headers: { 'content-type': 'text/html' },
+      data: { message },
+      headers: { 'content-type': 'application/json' },
     },
   });
 }
+
+/**
+ * A refusal from an edge in front of the gateway. Over HTTP/2 there is no
+ * reason phrase, so browsers report no status text.
+ */
+function edgeRefusal(
+  status: number,
+  headers: Record<string, string>,
+  data: string,
+) {
+  return Object.assign(new Error(`Request failed with status code ${status}`), {
+    isAxiosError: true,
+    response: { status, statusText: '', data, headers },
+  });
+}
+
+const EDGE_REFUSALS: [string, number, Record<string, string>, string][] = [
+  ['an HTML 403', 403, { 'content-type': 'text/html' }, '<HTML>403</HTML>'],
+  ['an HTML 401', 401, { 'content-type': 'text/html' }, '<HTML>401</HTML>'],
+  ['a plain-text 403', 403, { 'content-type': 'text/plain' }, 'Forbidden'],
+  ['an empty 403', 403, {}, ''],
+];
 
 const params = {
   address: '0xC1A0000000000000000000000000000000000000',
@@ -144,24 +152,13 @@ describe('resolveDepositBtcAddress', () => {
     );
   });
 
-  it("reports the API's JSON refusal as UnauthorizedWalletJwtError", async () => {
-    post.mockRejectedValue(
-      axiosFailure(401, 'Invalid or expired token', {
-        'content-type': 'application/json',
-      }),
-    );
-
-    await expect(resolveDepositBtcAddress(params)).rejects.toBeInstanceOf(
-      UnauthorizedWalletJwtError,
-    );
-  });
-
-  // An edge block page never reached the gateway, so it says nothing about
-  // the JWT, and treating it as a refusal would sign the caller out.
-  it.each([401, 403])(
-    'reports an HTML %i page from the edge as a plain error',
-    async status => {
-      post.mockRejectedValue(edgeBlockPage(status));
+  // Only the gateway's JSON is a verdict on the JWT. A block page from an edge
+  // in front of it never reached the gateway, and treating it as a refusal
+  // would sign the caller out.
+  it.each(EDGE_REFUSALS)(
+    'reports %s from the edge as a plain error',
+    async (_, status, headers, data) => {
+      post.mockRejectedValue(edgeRefusal(status, headers, data));
 
       const error = await resolveDepositBtcAddress(params).catch(e => e);
 

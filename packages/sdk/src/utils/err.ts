@@ -113,20 +113,20 @@ export class UnauthorizedWalletJwtError extends Error {
 }
 
 /**
- * Whether a failed request was answered with an HTML error page.
+ * Whether a failed request was answered by the API itself.
  *
- * The API answers in JSON. An HTML page comes from a CDN or WAF in front of it,
- * which blocks a request it never forwarded, so its 401 or 403 says nothing
- * about the wallet JWT the request carried. A response with no body or no
- * content type is still read as the API's own.
+ * The API answers every refusal in JSON. Anything else, an HTML or plain-text
+ * page or an empty body, comes from a CDN or WAF in front of it, which blocks a
+ * request it never forwarded, so its 401 or 403 says nothing about the wallet
+ * JWT the request carried.
  */
-export function isHtmlErrorPage(error: unknown): boolean {
+export function isApiJsonResponse(error: unknown): boolean {
   const contentType = (error as AxiosError)?.response?.headers?.[
     'content-type'
   ];
   return (
     typeof contentType === 'string' &&
-    contentType.toLowerCase().includes('text/html')
+    contentType.toLowerCase().includes('json')
   );
 }
 

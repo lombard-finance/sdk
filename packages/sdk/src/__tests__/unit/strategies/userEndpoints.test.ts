@@ -1,4 +1,8 @@
-import axios, { AxiosError, type AxiosResponse } from 'axios';
+import axios, {
+  AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ChainId } from '../../../common/chains';
@@ -34,23 +38,32 @@ describe('getVaultBlockchainParam', () => {
 
 describe('userAuthorizedGet', () => {
   const url = 'https://api.example/v2/vaults/strategies/0x1/users/0x2';
+  const config = {
+    headers: { Authorization: 'Bearer token' },
+  } as unknown as InternalAxiosRequestConfig;
 
-  function failWith(status: number, contentType: string, data: unknown) {
+  function respondWith(status: number, contentType: string, data: unknown) {
     const response = {
       status,
       statusText: '',
       data,
       headers: { 'content-type': contentType },
-      config: {},
+      config,
     } as AxiosResponse;
-    const error = new AxiosError(
+    return new AxiosError(
       'Request failed',
       'ERR_BAD_REQUEST',
-      undefined,
+      config,
       undefined,
       response,
     );
-    vi.spyOn(axios, 'get').mockRejectedValue(error);
+  }
+
+  function settle() {
+    return userAuthorizedGet(url, 'token').then(
+      () => undefined,
+      (e: Error) => e,
+    );
   }
 
   afterEach(() => {
@@ -58,26 +71,55 @@ describe('userAuthorizedGet', () => {
   });
 
   it("reports the API's 401 as UnauthorizedWalletJwtError", async () => {
-    failWith(401, 'application/json', { error: 'Invalid or expired token' });
-
-    await expect(userAuthorizedGet(url, 'token')).rejects.toBeInstanceOf(
-      UnauthorizedWalletJwtError,
-    );
-  });
-
-  // The axios error carries the request config, Authorization header
-  // included, so only its message leaves the function.
-  it('reports a 401 served as an HTML page by the edge as a plain error', async () => {
-    failWith(401, 'text/html', '<HTML><BODY>401 ERROR</BODY></HTML>');
-
-    const error = await userAuthorizedGet(url, 'token').then(
-      () => undefined,
-      (e: Error) => e,
+    vi.spyOn(axios, 'get').mockRejectedValue(
+      respondWith(401, 'application/json', {
+        error: 'Invalid or expired token',
+      }),
     );
 
-    expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(AxiosError);
-    expect(error).not.toBeInstanceOf(UnauthorizedWalletJwtError);
-    expect(error?.message).toBe('HTTP error 401');
+    expect(await settle()).toBeInstanceOf(UnauthorizedWalletJwtError);
   });
+
+  // The axios error holds the request config, Authorization header included,
+  // so whatever the failure, only its message leaves the function.
+  it.each([
+    [
+      'an HTML 401 from the edge',
+      respondWith(401, 'text/html', '<HTML>401</HTML>'),
+      'HTTP error 401',
+    ],
+    [
+      'an HTML 403 from the edge',
+      respondWith(403, 'text/html', '<HTML>403</HTML>'),
+      'HTTP error 403',
+    ],
+    [
+      "the API's 403",
+      respondWith(403, 'application/json', { message: 'permission denied' }),
+      'permission denied',
+    ],
+    [
+      'a 5xx',
+      respondWith(502, 'text/html', '<HTML>502</HTML>'),
+      'HTTP error 502',
+    ],
+    [
+      'a timeout',
+      new AxiosError('timeout of 20000ms exceeded', 'ECONNABORTED', config),
+      'timeout of 20000ms exceeded',
+    ],
+  ])(
+    'reports %s as a plain error without the request',
+    async (_, failure, message) => {
+      vi.spyOn(axios, 'get').mockRejectedValue(failure);
+
+      const error = await settle();
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(AxiosError);
+      expect(error).not.toBeInstanceOf(UnauthorizedWalletJwtError);
+      expect(error).not.toHaveProperty('config');
+      expect(error?.message).toBe(message);
+    },
+  );
 });
