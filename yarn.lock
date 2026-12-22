@@ -90,7 +90,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@adraffy/ens-normalize@npm:^1.10.1, @adraffy/ens-normalize@npm:^1.11.0":
+"@adraffy/ens-normalize@npm:1.11.1, @adraffy/ens-normalize@npm:^1.10.1, @adraffy/ens-normalize@npm:^1.11.0":
   version: 1.11.1
   resolution: "@adraffy/ens-normalize@npm:1.11.1"
   checksum: 10c0/b364e2a57131db278ebf2f22d1a1ac6d8aea95c49dd2bbbc1825870b38aa91fd8816aba580a1f84edc50a45eb6389213dacfd1889f32893afc8549a82d304767
@@ -2845,6 +2845,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@lombard.finance/sdk-wdk@workspace:packages/sdk-wdk":
+  version: 0.0.0-use.local
+  resolution: "@lombard.finance/sdk-wdk@workspace:packages/sdk-wdk"
+  dependencies:
+    "@lombard.finance/sdk": "workspace:*"
+    "@tetherto/wdk": "npm:1.0.0-beta.24"
+    "@tetherto/wdk-wallet": "npm:1.0.0-beta.28"
+    "@tetherto/wdk-wallet-evm": "npm:1.0.0-beta.29"
+    typescript: "npm:^5.4.5"
+    vite: "npm:^6.3.5"
+    vitest: "npm:^4.1.12"
+  peerDependencies:
+    "@tetherto/wdk-wallet": ^1.0.0-beta.28
+  languageName: unknown
+  linkType: soft
+
 "@lombard.finance/sdk@workspace:*, @lombard.finance/sdk@workspace:packages/sdk":
   version: 0.0.0-use.local
   resolution: "@lombard.finance/sdk@workspace:packages/sdk"
@@ -3783,6 +3799,13 @@ __metadata:
   version: 1.6.1
   resolution: "@noble/hashes@npm:1.6.1"
   checksum: 10c0/27643cd8b551bc933b57cc29aa8c8763d586552fc4c3e06ecf7897f55be3463c0c9dff7f6ebacd88e5ce6d0cdb5415ca4874d0cf4359b5ea4a85be21ada03aab
+  languageName: node
+  linkType: hard
+
+"@noble/secp256k1@npm:2.2.3":
+  version: 2.2.3
+  resolution: "@noble/secp256k1@npm:2.2.3"
+  checksum: 10c0/d88c9c239ae6b1b7aeacf4212f84ab12dff51e12b1a221f52830cf275e19c66af9bd1bdbde2104090f5b1eb4325e24309eded312aa322104ec43f6c8b0877807
   languageName: node
   linkType: hard
 
@@ -6692,6 +6715,49 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tetherto/wdk-failover-provider@npm:1.0.0-beta.2":
+  version: 1.0.0-beta.2
+  resolution: "@tetherto/wdk-failover-provider@npm:1.0.0-beta.2"
+  checksum: 10c0/12001d025a70841c86dc0e9f7487e9f102766515ea380e18af444353893d623db353559201eae351d5ab0601d189b57bc21a0d1ec91736302e351e0d525c9a3b
+  languageName: node
+  linkType: hard
+
+"@tetherto/wdk-wallet-evm@npm:1.0.0-beta.29":
+  version: 1.0.0-beta.29
+  resolution: "@tetherto/wdk-wallet-evm@npm:1.0.0-beta.29"
+  dependencies:
+    "@noble/hashes": "npm:1.8.0"
+    "@noble/secp256k1": "npm:2.2.3"
+    "@tetherto/wdk-failover-provider": "npm:1.0.0-beta.2"
+    "@tetherto/wdk-wallet": "npm:1.0.0-beta.28"
+    bare-wdk-runtime: "npm:^3.0.2"
+    bip39: "npm:3.1.0"
+    ethers: "npm:6.17.0"
+    sodium-universal: "npm:5.0.1"
+  checksum: 10c0/de376cc1a954e2c89ace7ad4045a9735a2087dbe779cb804f8ea6c71e9d851802f43eb061f47561fc916d29e0e199184d0f4b64a689be515cd2b9229b1e105c9
+  languageName: node
+  linkType: hard
+
+"@tetherto/wdk-wallet@npm:1.0.0-beta.28, @tetherto/wdk-wallet@npm:^1.0.0-beta.28":
+  version: 1.0.0-beta.28
+  resolution: "@tetherto/wdk-wallet@npm:1.0.0-beta.28"
+  dependencies:
+    bare-wdk-runtime: "npm:^3.0.2"
+    bip39: "npm:3.1.0"
+  checksum: 10c0/1000b4ce1de59c7fcc9415163ec8249522bcdaefb6cac6ecf4ee7040e7924a0a20d6496534e47faead62c6430d161f9caa4809f7453ba662486556e3be674b8e
+  languageName: node
+  linkType: hard
+
+"@tetherto/wdk@npm:1.0.0-beta.24":
+  version: 1.0.0-beta.24
+  resolution: "@tetherto/wdk@npm:1.0.0-beta.24"
+  dependencies:
+    "@tetherto/wdk-wallet": "npm:^1.0.0-beta.28"
+    bare-wdk-runtime: "npm:^3.0.2"
+  checksum: 10c0/0c400d7c72f00e8caa98ba16f08fcd57e33c61a06ff0c0be245ec8735cdbef01b47b5ed8fb8cbc709319e477518793b6865abef378932de11723458429a97365
+  languageName: node
+  linkType: hard
+
 "@ton/core@npm:^0.59.0":
   version: 0.59.1
   resolution: "@ton/core@npm:0.59.1"
@@ -8828,6 +8894,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"b4a@npm:^1.3.0, b4a@npm:^1.6.4, b4a@npm:^1.8.1":
+  version: 1.9.1
+  resolution: "b4a@npm:1.9.1"
+  peerDependencies:
+    react-native-b4a: "*"
+  peerDependenciesMeta:
+    react-native-b4a:
+      optional: true
+  checksum: 10c0/6b3f11a2d1621d932d9accbaadac39b98fbec85bdef9b9bb6aa5d2b44bc87b27d5f3e0479f28ff3dd5536af1aa098f852ffc8966a949710aaabccce78e55384a
+  languageName: node
+  linkType: hard
+
 "babel-plugin-styled-components@npm:>= 1.12.0":
   version: 2.1.4
   resolution: "babel-plugin-styled-components@npm:2.1.4"
@@ -8861,6 +8939,958 @@ __metadata:
   version: 4.0.4
   resolution: "balanced-match@npm:4.0.4"
   checksum: 10c0/07e86102a3eb2ee2a6a1a89164f29d0dbaebd28f2ca3f5ca786f36b8b23d9e417eb3be45a4acf754f837be5ac0a2317de90d3fcb7f4f4dc95720a1f36b26a17b
+  languageName: node
+  linkType: hard
+
+"bare-abort-controller@npm:^1.0.0":
+  version: 1.1.3
+  resolution: "bare-abort-controller@npm:1.1.3"
+  dependencies:
+    bare-events: "npm:^2.7.0"
+  checksum: 10c0/4a751aacc9d7dd05b5e6e87f0822083621fb0049af0ab109ec453af60425f0ac6ac07fd8143db8f592ff60aa9c06ebdbd4e04e3b63da4379d2f4225dc7d89d81
+  languageName: node
+  linkType: hard
+
+"bare-abort@npm:^2.0.13":
+  version: 2.0.14
+  resolution: "bare-abort@npm:2.0.14"
+  checksum: 10c0/a83f394b8e204a6dddd83813f3bf1886b6487d71dae31661582543fa22c7cc3193811aafd720531c0f49a006c070f95c4a04e9265b549d1b33e2fe2eb018daf2
+  languageName: node
+  linkType: hard
+
+"bare-addon-resolve@npm:^1.12.0, bare-addon-resolve@npm:^1.3.0":
+  version: 1.12.0
+  resolution: "bare-addon-resolve@npm:1.12.0"
+  dependencies:
+    bare-host-parser: "npm:^1.0.0"
+    bare-module-resolve: "npm:^1.10.0"
+    bare-semver: "npm:^1.0.0"
+  peerDependencies:
+    bare-url: "*"
+  peerDependenciesMeta:
+    bare-url:
+      optional: true
+  checksum: 10c0/0384f9186b842443522d623e40379e78311e58ae599807ba14fdbeb39ca43ee7a2f2536c7d966b4118296256b11d7c04d87780d20b699a393904056d452a9cf9
+  languageName: node
+  linkType: hard
+
+"bare-ansi-escapes@npm:^2.0.0, bare-ansi-escapes@npm:^2.1.0, bare-ansi-escapes@npm:^2.2.3":
+  version: 2.2.4
+  resolution: "bare-ansi-escapes@npm:2.2.4"
+  dependencies:
+    bare-stream: "npm:^2.6.5"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/a848470f3858e1b0927d42163365f11d0977a28d58d44a2a84495de758e03c239522ba9d32358d9be4965c13a54fa42f7cf11c4b9835b273054ccfb97c416f8e
+  languageName: node
+  linkType: hard
+
+"bare-assert@npm:^1.1.0, bare-assert@npm:^1.2.0":
+  version: 1.3.0
+  resolution: "bare-assert@npm:1.3.0"
+  dependencies:
+    bare-inspect: "npm:^3.1.5"
+    bare-type: "npm:^1.3.0"
+  checksum: 10c0/e7809bb913ed38f918696b6c6ec437194b5127e8311e9f5ce6dbe3a68c2c85ea27766db3989f273725df6508955b0df04000acdf9e4c04790407fd3340a78e8e
+  languageName: node
+  linkType: hard
+
+"bare-async-hooks@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "bare-async-hooks@npm:0.1.0"
+  checksum: 10c0/b962497873022e7b98d8cbd42efa9cbcfcf2cfd7a59661bd3019216d89d7abb977636e49a171992d5ee55ba6c5c2769b5d9ae2bf37d437efe3533a329cc0578b
+  languageName: node
+  linkType: hard
+
+"bare-broadcast-channel@npm:^0.2.0":
+  version: 0.2.1
+  resolution: "bare-broadcast-channel@npm:0.2.1"
+  dependencies:
+    bare-events: "npm:^2.0.0"
+    bare-stream: "npm:^2.7.0"
+    bare-structured-clone: "npm:^2.0.0"
+  checksum: 10c0/0b699aa8a3b804e4e5036a854ba1d4e61c70ac8dc5f605d12cd077ff40d73058cb5e08ea3a632637c3d8d2f099d31fd0c32c317345621d59c08bde7ef6cb1d84
+  languageName: node
+  linkType: hard
+
+"bare-buffer@npm:^3.0.0, bare-buffer@npm:^3.3.1, bare-buffer@npm:^3.6.0":
+  version: 3.7.4
+  resolution: "bare-buffer@npm:3.7.4"
+  checksum: 10c0/2f4524cd0c996559e3c74a320df4b54d9b58b8de45c1de2d51d549cfb9192b7cff59710ffa576a604bc019c07466c48623aa3089e3ffd085c325ea0db16f7b37
+  languageName: node
+  linkType: hard
+
+"bare-bundle@npm:^1.11.0, bare-bundle@npm:^1.12.0, bare-bundle@npm:^1.9.0":
+  version: 1.12.0
+  resolution: "bare-bundle@npm:1.12.0"
+  peerDependencies:
+    bare-buffer: "*"
+    bare-url: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+    bare-url:
+      optional: true
+  checksum: 10c0/3811b1e43029174ad161a1f4d48eb0c59a33693507fed6f2c18fcae5a415c83ce218a16aae048765ab6655ecc7c0aa3c33147e7042f8cdde740cfbd922c55305
+  languageName: node
+  linkType: hard
+
+"bare-channel@npm:^5.1.5":
+  version: 5.3.0
+  resolution: "bare-channel@npm:5.3.0"
+  dependencies:
+    bare-events: "npm:^2.0.0"
+    bare-stream: "npm:^2.7.0"
+    bare-structured-clone: "npm:^2.0.0"
+  checksum: 10c0/45253c32df445d1b3a29956f0868a9f0374264201551299464c9bb311badf4b0c34d1e31fd7497faaa146f9cfe2317172c8fe76773cdd6c06c993b029216c6df
+  languageName: node
+  linkType: hard
+
+"bare-console@npm:^6.0.1":
+  version: 6.2.0
+  resolution: "bare-console@npm:6.2.0"
+  dependencies:
+    bare-format: "npm:^1.0.2"
+    bare-hrtime: "npm:^2.0.0"
+    bare-logger: "npm:^2.0.0"
+    bare-system-logger: "npm:^1.0.2"
+    bare-type: "npm:^1.1.0"
+  checksum: 10c0/77d2f35c2ed6f4c4a7b348e10c110a93f537aa5b1210b9eda3f517b28db2c9adc14200bcddd6fb72d06db26cca0e0b9bf0b0ac482ca851f78a9fa19ee3f604a8
+  languageName: node
+  linkType: hard
+
+"bare-crypto@npm:^1.11.2, bare-crypto@npm:^1.2.0":
+  version: 1.18.0
+  resolution: "bare-crypto@npm:1.18.0"
+  dependencies:
+    bare-assert: "npm:^1.2.0"
+    bare-stream: "npm:^2.6.3"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/9fa98abb333fbfbc4feb67bf94dde8286874a62d9da5d2fbe96cec95fbddf9884def58da057d6456f275d064f783ddec03649051b1f7cb0578a1333d393f2ef3
+  languageName: node
+  linkType: hard
+
+"bare-debug-log@npm:^2.0.0":
+  version: 2.0.1
+  resolution: "bare-debug-log@npm:2.0.1"
+  dependencies:
+    bare-os: "npm:^3.0.1"
+  checksum: 10c0/b7d7871ffc41b34fb744803f8e7f246b089c4cfe7789e463861f5b6c708ebe1412d14c56b1470df2f71a3b6d5582e755c3723ec330d89eca7e8a3d475d258037
+  languageName: node
+  linkType: hard
+
+"bare-dgram@npm:^1.0.1":
+  version: 1.1.2
+  resolution: "bare-dgram@npm:1.1.2"
+  dependencies:
+    bare-dns: "npm:^2.0.4"
+    bare-events: "npm:^2.5.4"
+  peerDependencies:
+    bare-buffer: "*"
+    bare-pipe: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+    bare-pipe:
+      optional: true
+  checksum: 10c0/caf9eb63aba68ce29bb17aca74ec091c39fd09d9155f0309dfbabe6c7618559a1ef93ccad3b29e99b020fde272798c58ada41ba3d970a775b2ab3fed619f72f9
+  languageName: node
+  linkType: hard
+
+"bare-diagnostics-channel@npm:^1.1.0":
+  version: 1.1.1
+  resolution: "bare-diagnostics-channel@npm:1.1.1"
+  checksum: 10c0/6803bd3208b60c5d46c688458ac56722d2c553187c90a87dff6d2c2cf0b88d5a7c589677344275d923a04a4de8f8892003f574a41901ea036dcc9c5e2f9e0b7a
+  languageName: node
+  linkType: hard
+
+"bare-dns@npm:^2.0.4, bare-dns@npm:^2.1.4":
+  version: 2.3.5
+  resolution: "bare-dns@npm:2.3.5"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/ea8e20961288f35b74c9df13e841d00907df2771183b96c34d708e4bb581a20c77d3c2cf8258db6cf67ca795d43090cfa39961b45c4bd87de8516e0caa8c34ce
+  languageName: node
+  linkType: hard
+
+"bare-encoding@npm:^1.0.0, bare-encoding@npm:^1.1.0":
+  version: 1.1.0
+  resolution: "bare-encoding@npm:1.1.0"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/6417bd1ea1830abeea75499045aa30bea25e185a09adeb5d70f2a6de71f4fa27e846366aff9223354687353fc30ee4b5cdbaf2d3fb906c939fc0847bda321990
+  languageName: node
+  linkType: hard
+
+"bare-env@npm:^3.0.0":
+  version: 3.0.1
+  resolution: "bare-env@npm:3.0.1"
+  dependencies:
+    bare-os: "npm:^3.0.1"
+  checksum: 10c0/0d2e3d01a62eb84795af7582612c67c694d6625e1a2ca5a9edf6823ac7c59bdc0d824cd5fb0ebfb55a45d84d76c2a5c8c482f9e942f524dfd64216b28a8d01fb
+  languageName: node
+  linkType: hard
+
+"bare-events@npm:^2.0.0, bare-events@npm:^2.1.0, bare-events@npm:^2.2.0, bare-events@npm:^2.2.1, bare-events@npm:^2.2.2, bare-events@npm:^2.3.1, bare-events@npm:^2.5.3, bare-events@npm:^2.5.4, bare-events@npm:^2.6.0, bare-events@npm:^2.7.0, bare-events@npm:^2.9.1":
+  version: 2.10.3
+  resolution: "bare-events@npm:2.10.3"
+  peerDependencies:
+    bare-abort-controller: "*"
+  peerDependenciesMeta:
+    bare-abort-controller:
+      optional: true
+  checksum: 10c0/a011c123c056b842de2f1dc27326f82cd9856435c5c3d79fb7d7bf906ee57bd9565ce209f19951d89228967ea43ec32ca0b9a9103fbfb45aab228c589acb886f
+  languageName: node
+  linkType: hard
+
+"bare-fetch@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "bare-fetch@npm:3.5.0"
+  dependencies:
+    bare-form-data: "npm:^1.2.0"
+    bare-http1: "npm:^4.5.2"
+    bare-https: "npm:^4.0.0"
+    bare-mime: "npm:^1.0.0"
+    bare-performance: "npm:^2.1.1"
+    bare-stream: "npm:^2.9.1"
+    bare-url: "npm:^2.4.0"
+    bare-zlib: "npm:^1.3.0"
+  peerDependencies:
+    bare-abort-controller: "*"
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-abort-controller:
+      optional: true
+    bare-buffer:
+      optional: true
+  checksum: 10c0/8129d1b8d077d4615c131603f4a4d5f7aabf2d9ba3796a3e989433d734904c2c30c8e14efb645304e6cf65fd25a117dbb0a6622cbffae77f1210ac340f3eb26f
+  languageName: node
+  linkType: hard
+
+"bare-form-data@npm:^1.2.0":
+  version: 1.2.2
+  resolution: "bare-form-data@npm:1.2.2"
+  dependencies:
+    bare-buffer: "npm:^3.6.0"
+    bare-stream: "npm:^2.6.5"
+  checksum: 10c0/678a9990a147146ed07e37ee3fa9523e3553cf1756d6c665d50f3f4c100b04d2db945fd1f30b88ec9d0d54c1f0603f58820fa0c6f5ea0cb29007811716d43f44
+  languageName: node
+  linkType: hard
+
+"bare-format@npm:^1.0.0, bare-format@npm:^1.0.2":
+  version: 1.0.3
+  resolution: "bare-format@npm:1.0.3"
+  dependencies:
+    bare-inspect: "npm:^3.0.0"
+  checksum: 10c0/7a01b902e203ec0a3736fef0af6b901073df1c475cdac46e3b859bfd675ab09c5e86ef05a5753279dcdcfb56ae3f0d360e65ab05ecb4032b58547707e4e34af5
+  languageName: node
+  linkType: hard
+
+"bare-fs@npm:^4.2.3, bare-fs@npm:^4.5.2":
+  version: 4.10.0
+  resolution: "bare-fs@npm:4.10.0"
+  dependencies:
+    bare-events: "npm:^2.5.4"
+    bare-path: "npm:^3.0.0"
+    bare-stream: "npm:^2.6.4"
+    bare-url: "npm:^2.2.2"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/34d0f72d9207fc7a705677f749dbee32824b3bfe024e274391a006b959b7601fe62f613413da43b85db1b3a99ce43345a6f0c3519bedce02d833cd49e895ab3b
+  languageName: node
+  linkType: hard
+
+"bare-host-parser@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "bare-host-parser@npm:1.0.0"
+  checksum: 10c0/28cb978cb97a6eb28a8d58910d0c6f30ca915ab135f2e55c614576337761b7943d90d8369e6bfbcafbecb607d7a33c88604a33b95d219fef8eccf7bc45057f4c
+  languageName: node
+  linkType: hard
+
+"bare-hrtime@npm:^2.0.0, bare-hrtime@npm:^2.1.1, bare-hrtime@npm:^2.1.2":
+  version: 2.1.2
+  resolution: "bare-hrtime@npm:2.1.2"
+  checksum: 10c0/2206d2300e2f818d8e7289e79b4887bdf4d0dffaa333b50aea00400e41c7e704739480791fbc80412115b0216ac20d3b8169fb4f343896e428775d70ee4aaa7d
+  languageName: node
+  linkType: hard
+
+"bare-http-parser@npm:^2.1.0":
+  version: 2.1.4
+  resolution: "bare-http-parser@npm:2.1.4"
+  checksum: 10c0/059e7c3931731659fc6446560e2fa1f492cadd6174984e4fbe71dadb66c31648814ff0fa618b230a884b55eba84ecd44e42d63f5c6f3f24842d8629d1d84f9f1
+  languageName: node
+  linkType: hard
+
+"bare-http1@npm:^4.0.0, bare-http1@npm:^4.0.4, bare-http1@npm:^4.4.0, bare-http1@npm:^4.5.2":
+  version: 4.6.3
+  resolution: "bare-http1@npm:4.6.3"
+  dependencies:
+    bare-events: "npm:^2.6.0"
+    bare-hrtime: "npm:^2.1.1"
+    bare-http-parser: "npm:^2.1.0"
+    bare-stream: "npm:^2.10.0"
+    bare-tcp: "npm:^2.2.0"
+  peerDependencies:
+    bare-buffer: "*"
+    bare-url: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+    bare-url:
+      optional: true
+  checksum: 10c0/8a022c5ab41ffc67f5dfb4e824bd0b1be66094479d872d0630683d65b229f4052e28eac54d0f35c47b7370b19225d6b74e1fe5b00ae2de7e6dbcf0c2ee605323
+  languageName: node
+  linkType: hard
+
+"bare-https@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "bare-https@npm:4.0.0"
+  dependencies:
+    bare-http1: "npm:^4.4.0"
+    bare-tcp: "npm:^2.2.0"
+    bare-tls: "npm:^4.0.0"
+  checksum: 10c0/f62116b9db1e884b105c53ffbba124706f2ce95ab6a92a8dffe6745a3ad56e3dc90116cf368037e337dde3a0a3a300d4791f9c6f75fc151b5a79a72e0801c9d0
+  languageName: node
+  linkType: hard
+
+"bare-inspect@npm:^3.0.0, bare-inspect@npm:^3.1.5":
+  version: 3.1.11
+  resolution: "bare-inspect@npm:3.1.11"
+  dependencies:
+    bare-ansi-escapes: "npm:^2.1.0"
+    bare-type: "npm:^1.0.0"
+  checksum: 10c0/7d473a350675aed4bd625a0edc7ffc69cdf858936366f81dd543cac60da84b5fbca97ce701a5a79a2b290f92b71707fa3f7a5e18c22e4f50897580e7c5119639
+  languageName: node
+  linkType: hard
+
+"bare-inspector@npm:^6.0.1":
+  version: 6.1.0
+  resolution: "bare-inspector@npm:6.1.0"
+  dependencies:
+    bare-events: "npm:^2.1.0"
+    bare-http1: "npm:^4.0.0"
+    bare-stream: "npm:^2.0.0"
+    bare-url: "npm:^2.0.0"
+    bare-ws: "npm:^3.0.0"
+  peerDependencies:
+    bare-tcp: "*"
+  peerDependenciesMeta:
+    bare-tcp:
+      optional: true
+  checksum: 10c0/ae0d959182d234a546dbe4519ed00b898cb7e5cb13384d4e9f6f1d73cf8da8e78d08e2ccdfce71c3024eb20720e56ceab9995e2b92f0321dd20494cae3df27f8
+  languageName: node
+  linkType: hard
+
+"bare-logger@npm:^2.0.0":
+  version: 2.0.6
+  resolution: "bare-logger@npm:2.0.6"
+  dependencies:
+    bare-format: "npm:^1.0.0"
+  checksum: 10c0/42da3ef3791640bccd16d13dd33d23d886f11e9cd608c4416ed0381d149da20e8fed74c98f5c8f6cbc211b26a50004aad21008c94bf61dea215b1e2d58457268
+  languageName: node
+  linkType: hard
+
+"bare-mime@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "bare-mime@npm:1.0.0"
+  checksum: 10c0/54abdcc768e4981ccdaa6ea82160d8596933afaa8d5542fe7fa6b5e90cc02e4c5d097d7000c2decb22e5eaf0db36a619f6acb668411ca16e6206d00511ee0dd4
+  languageName: node
+  linkType: hard
+
+"bare-module-lexer@npm:^1.7.0, bare-module-lexer@npm:^1.9.0":
+  version: 1.9.0
+  resolution: "bare-module-lexer@npm:1.9.0"
+  dependencies:
+    require-addon: "npm:^1.0.2"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/1eaf2ca3a1b84ff14c895cde67cdc06e6f44907c3c3e53dc13da819e24e55f5a7be93b93996abe0e807e006af6192f875201a17147808246728744d631cc825a
+  languageName: node
+  linkType: hard
+
+"bare-module-resolve@npm:^1.10.0, bare-module-resolve@npm:^1.11.2, bare-module-resolve@npm:^1.12.6, bare-module-resolve@npm:^1.7.0":
+  version: 1.12.6
+  resolution: "bare-module-resolve@npm:1.12.6"
+  dependencies:
+    bare-semver: "npm:^1.0.0"
+  peerDependencies:
+    bare-url: "*"
+  peerDependenciesMeta:
+    bare-url:
+      optional: true
+  checksum: 10c0/17b3ade713b97987706084e5db5fb29d552f98db10774541878bc31955d38642f66e880b7281f72f8567f12d82d9a9f5240e3fb6937c0450d6d565723da58fb2
+  languageName: node
+  linkType: hard
+
+"bare-module-traverse@npm:^2.0.0, bare-module-traverse@npm:^2.8.0":
+  version: 2.10.0
+  resolution: "bare-module-traverse@npm:2.10.0"
+  dependencies:
+    bare-addon-resolve: "npm:^1.12.0"
+    bare-bundle: "npm:^1.11.0"
+    bare-host-parser: "npm:^1.0.0"
+    bare-mime: "npm:^1.0.0"
+    bare-module-lexer: "npm:^1.9.0"
+    bare-module-resolve: "npm:^1.7.0"
+  peerDependencies:
+    bare-buffer: "*"
+    bare-url: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+    bare-url:
+      optional: true
+  checksum: 10c0/0b21b0c72886aeb6db291fb7470e43f610893b84e3ddf286252cb9d666b109f404ba07aec5b2156c272067dc9be568b527d48aec571653cd7bc443da39250a4f
+  languageName: node
+  linkType: hard
+
+"bare-module@npm:^7.4.0, bare-module@npm:^7.5.0":
+  version: 7.5.4
+  resolution: "bare-module@npm:7.5.4"
+  dependencies:
+    bare-bundle: "npm:^1.12.0"
+    bare-host-parser: "npm:^1.0.0"
+    bare-module-lexer: "npm:^1.7.0"
+    bare-module-resolve: "npm:^1.12.6"
+    bare-module-traverse: "npm:^2.8.0"
+    bare-path: "npm:^3.0.0"
+    bare-type-stripper: "npm:^0.1.2"
+    bare-url: "npm:^2.0.1"
+    bare-wasm-abi: "npm:^0.1.0"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/9285798edff1f813c1d7bec1eba0a57073962a251f25cb9540fc2b685817bef3a2a529c0e7d8a6902459b4768f5691232ef7a2d5b3fb144cc41b4e3a743bc7f2
+  languageName: node
+  linkType: hard
+
+"bare-net@npm:^2.0.1, bare-net@npm:^2.0.2":
+  version: 2.3.3
+  resolution: "bare-net@npm:2.3.3"
+  dependencies:
+    bare-events: "npm:^2.2.2"
+    bare-pipe: "npm:^4.0.0"
+    bare-stream: "npm:^2.0.0"
+    bare-tcp: "npm:^2.0.0"
+  checksum: 10c0/82890a3284087db6b9152acc1dabb0330fe8ba733a32bbb1d0a5805241db38baeed13a082a38fae92bb38d9cf138738b72578982ee84c2d80d4b23dd703cf13e
+  languageName: node
+  linkType: hard
+
+"bare-os@npm:^3.0.1, bare-os@npm:^3.6.2, bare-os@npm:^3.7.1":
+  version: 3.9.4
+  resolution: "bare-os@npm:3.9.4"
+  checksum: 10c0/6d777cfb00e3cd819caf2d79633f8ab68d6e6a3a258287493cbf3cf70c87d5aaa7cbece9edc47a41d753fe465f9396630151d9fd990ed76f36d99ef281726a95
+  languageName: node
+  linkType: hard
+
+"bare-path@npm:^3.0.0":
+  version: 3.1.3
+  resolution: "bare-path@npm:3.1.3"
+  checksum: 10c0/590e3cef049f63cfbed6d8080e0b41bb0ab2f7addfd8ac84bc20d0e02240c3abc74de95c23f15169ada873dd48873204195f1cf91f5abe130fcec624a057159f
+  languageName: node
+  linkType: hard
+
+"bare-performance@npm:^2.0.0, bare-performance@npm:^2.1.1":
+  version: 2.1.2
+  resolution: "bare-performance@npm:2.1.2"
+  dependencies:
+    bare-events: "npm:^2.9.1"
+  checksum: 10c0/3ad4cbef4144ce2d533b37bd1ca0a09b322d00767922a1b9cfd2a2c960fca84877b19ea9fa4198105a48a6fdd79d111528d236848c6c6f1889b2f15b75209c6b
+  languageName: node
+  linkType: hard
+
+"bare-pipe@npm:^4.0.0, bare-pipe@npm:^4.1.5, bare-pipe@npm:^4.2.0":
+  version: 4.4.2
+  resolution: "bare-pipe@npm:4.4.2"
+  dependencies:
+    bare-events: "npm:^2.5.4"
+    bare-stream: "npm:^2.6.4"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/2d925ffbb484403289abcfb5b71827f49827c280e4c08e3046e3b8ed2c875027721990795e7c8a8912192246305f7a8308e27840c1f9365e666f8e3468d9a49c
+  languageName: node
+  linkType: hard
+
+"bare-posix@npm:^1.0.1":
+  version: 1.0.2
+  resolution: "bare-posix@npm:1.0.2"
+  checksum: 10c0/b0e5e2050b242c2e2faeb492c00c600d879b11cbeb5b28f02da6a4826b5a87b56530b6ca2d6de1cd87f53f39b5059d2984a5a093a0d01aaef968dca7cd059a59
+  languageName: node
+  linkType: hard
+
+"bare-process@npm:^4.2.1":
+  version: 4.5.1
+  resolution: "bare-process@npm:4.5.1"
+  dependencies:
+    bare-abort: "npm:^2.0.13"
+    bare-env: "npm:^3.0.0"
+    bare-events: "npm:^2.3.1"
+    bare-hrtime: "npm:^2.0.0"
+    bare-os: "npm:^3.7.1"
+    bare-posix: "npm:^1.0.1"
+    bare-signals: "npm:^5.0.0"
+    bare-stdio: "npm:^1.0.1"
+  checksum: 10c0/799ee591793297d6914b44aa1bf3cf7b648b43e805daa19ce2b853dac32edd8fae5ab60d1b285ffba5f51c512c3fc9c7f704d7adc8b8bceff23a831f553ed28a
+  languageName: node
+  linkType: hard
+
+"bare-punycode@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "bare-punycode@npm:0.2.0"
+  checksum: 10c0/68afcb8f542294febf7b79033343c826901bcb62448115c0afa4c8ee5709a611886bd28b691d84ec443d5153b0d386f2d38cac831041ac685cce44ff3616dd92
+  languageName: node
+  linkType: hard
+
+"bare-querystring@npm:^1.0.0":
+  version: 1.1.0
+  resolution: "bare-querystring@npm:1.1.0"
+  checksum: 10c0/36194e87eaf09f79e799e40dc08917edbede2a2a1b80125d13fe8bdc8a2d089b4f33fe122173c3ccee8704bd164f8c4cab92e40511daedcf8fbc7dac9f4d5cb5
+  languageName: node
+  linkType: hard
+
+"bare-readline@npm:^1.0.0, bare-readline@npm:^1.1.0":
+  version: 1.3.1
+  resolution: "bare-readline@npm:1.3.1"
+  dependencies:
+    bare-ansi-escapes: "npm:^2.0.0"
+    bare-stream: "npm:^2.0.0"
+  checksum: 10c0/1886ace076ab26b432f3f0bfb5b9ff3ac401db127ef28ed6725538f7ffa4828d09e69f63cc8717f4ab621710edbb20631bc9142808f2a52552a049d00493952e
+  languageName: node
+  linkType: hard
+
+"bare-realm@npm:^2.0.0":
+  version: 2.1.1
+  resolution: "bare-realm@npm:2.1.1"
+  checksum: 10c0/de8e651800a8da0edd212cbc66f68b0dd3c34d2670818127681b12ce57ae0098d6e56454b4c5a3dca36607e9f824718c9d969a44474993c362d43213ab0b9099
+  languageName: node
+  linkType: hard
+
+"bare-repl@npm:^7.1.0":
+  version: 7.1.0
+  resolution: "bare-repl@npm:7.1.0"
+  dependencies:
+    bare-inspect: "npm:^3.0.0"
+    bare-pipe: "npm:^4.0.0"
+    bare-readline: "npm:^1.0.0"
+    bare-stream: "npm:^2.0.0"
+    bare-tty: "npm:^5.0.0"
+    bare-url: "npm:^2.0.1"
+  checksum: 10c0/a57b310f03d1c8c40bcc96a034d06bc751a504d30ec006cb8ff9478f97247bc423cf9bf501732b968102d8d472fd4822b1dc27c5b13b410046512112372e434b
+  languageName: node
+  linkType: hard
+
+"bare-semver@npm:^1.0.0":
+  version: 1.1.0
+  resolution: "bare-semver@npm:1.1.0"
+  checksum: 10c0/43f2dff50757d4d8018344d212d30449ea6511f190e5886135ce972c0018602a602fbb78658ae55471d7036b3d97db4b62ee23168ed4a218c2bf33e609d0cf9f
+  languageName: node
+  linkType: hard
+
+"bare-signals@npm:^5.0.0":
+  version: 5.0.1
+  resolution: "bare-signals@npm:5.0.1"
+  dependencies:
+    bare-events: "npm:^2.5.3"
+  checksum: 10c0/721b0f0121eeb0d17a2d985130d7321ddb38ac1ef82c25aebbb8e2ad9724fcf06f9c0b41da87ebe7d7098f8b4d8775415ac19d5d2244b53b9ef086d05f35f6f6
+  languageName: node
+  linkType: hard
+
+"bare-sleep@npm:^1.0.0":
+  version: 1.0.1
+  resolution: "bare-sleep@npm:1.0.1"
+  checksum: 10c0/b0efb986b5631ffc71845669c76b55197c076de12ada53f67a1fc5c454d627d4fd95ffc2f3e8549410aaf7ac7e04455763ff8672cdc27598cb6c7cdbbcc77082
+  languageName: node
+  linkType: hard
+
+"bare-sqlite@npm:^0.1.4":
+  version: 0.1.8
+  resolution: "bare-sqlite@npm:0.1.8"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/f6e90cfdfe7b11eea89e558cb5832adc375e204d7d118929f97ee7c28703d36b23380db388caba5951e1f248d81dee9973445dae9b8f054f12aa40af983ba27f
+  languageName: node
+  linkType: hard
+
+"bare-stdio@npm:^1.0.1":
+  version: 1.0.3
+  resolution: "bare-stdio@npm:1.0.3"
+  dependencies:
+    bare-fs: "npm:^4.5.2"
+    bare-pipe: "npm:^4.1.5"
+    bare-tty: "npm:^5.0.3"
+  checksum: 10c0/083820ba4a4b6ab73c67fc15561227ff4506e8ee6cb74c6230f718074166a85d104d557495f77c91b892b9598b06d5eb32562e08f3dea149b7aa5ef3c3bb9b5f
+  languageName: node
+  linkType: hard
+
+"bare-stream@npm:^2.0.0, bare-stream@npm:^2.1.2, bare-stream@npm:^2.10.0, bare-stream@npm:^2.13.3, bare-stream@npm:^2.6.3, bare-stream@npm:^2.6.4, bare-stream@npm:^2.6.5, bare-stream@npm:^2.7.0, bare-stream@npm:^2.9.1":
+  version: 2.13.4
+  resolution: "bare-stream@npm:2.13.4"
+  dependencies:
+    b4a: "npm:^1.8.1"
+    streamx: "npm:^2.25.0"
+    teex: "npm:^1.0.1"
+  peerDependencies:
+    bare-abort-controller: "*"
+    bare-buffer: "*"
+    bare-events: "*"
+  peerDependenciesMeta:
+    bare-abort-controller:
+      optional: true
+    bare-buffer:
+      optional: true
+    bare-events:
+      optional: true
+  checksum: 10c0/df8e4567cb6721b2e743762e82d4a15f0a1c28c0f0ace3b0fd1e9cc835ffee29880e624dcc0f3a32bcaa629d2a4edfad44dd15abbe514dae5511cb194df8f8d7
+  languageName: node
+  linkType: hard
+
+"bare-string-decoder@npm:^1.0.0":
+  version: 1.1.0
+  resolution: "bare-string-decoder@npm:1.1.0"
+  dependencies:
+    bare-encoding: "npm:^1.1.0"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/f4ba26fcb28554935d93d914b60d28a8562d8098b4b18de1624a27f544be4b983e2b0fdd58c02de05a52f759241bd8fec502c70b8718ef26c45f74fda456d89d
+  languageName: node
+  linkType: hard
+
+"bare-structured-clone@npm:^2.0.0":
+  version: 2.0.1
+  resolution: "bare-structured-clone@npm:2.0.1"
+  dependencies:
+    bare-buffer: "npm:^3.6.0"
+    bare-type: "npm:^1.3.0"
+    bare-url: "npm:^2.4.0"
+    compact-encoding: "npm:^3.0.1"
+  checksum: 10c0/ba3c809b166d9591f951c1712502e42cf41b77c4174c711b3ec0e99429aff6b6205ba7d06e22adedfcd3edf5cb7592fb5f90a7ff3661e9b11239c4658e979129
+  languageName: node
+  linkType: hard
+
+"bare-stylize@npm:^0.0.1":
+  version: 0.0.1
+  resolution: "bare-stylize@npm:0.0.1"
+  dependencies:
+    bare-ansi-escapes: "npm:^2.2.3"
+    bare-process: "npm:^4.2.1"
+  checksum: 10c0/d2d576196fa20247e12e525375e9b808111f437c1397cff74374f9d20812a7d966248f37dee4dfd27db181be2ac134a2a299154d257bef1d27ef9127a302f95b
+  languageName: node
+  linkType: hard
+
+"bare-subprocess@npm:^6.0.0":
+  version: 6.2.3
+  resolution: "bare-subprocess@npm:6.2.3"
+  dependencies:
+    bare-env: "npm:^3.0.0"
+    bare-events: "npm:^2.5.4"
+    bare-os: "npm:^3.0.1"
+    bare-pipe: "npm:^4.2.0"
+    bare-structured-clone: "npm:^2.0.0"
+    bare-tcp: "npm:^2.4.1"
+    bare-url: "npm:^2.2.2"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/a659d0a65afff22568b650c7db3386f5acafd2b8b7a74ca7f5c03a37a700c1b75711b7306d6b2741c215f2c30c395913ad3baf33af19871e4836eb5cf67fcd74
+  languageName: node
+  linkType: hard
+
+"bare-system-logger@npm:^1.0.2":
+  version: 1.0.9
+  resolution: "bare-system-logger@npm:1.0.9"
+  dependencies:
+    bare-logger: "npm:^2.0.0"
+  checksum: 10c0/824b3b4be63af4da599e3d0b1e15a40126142010e4e38443309b220cb1be79eb99a26df90cf91698c8ac6a564e6c1ade0974300888d6a0100115cb5547851d95
+  languageName: node
+  linkType: hard
+
+"bare-tcp@npm:^2.0.0, bare-tcp@npm:^2.2.0, bare-tcp@npm:^2.4.1":
+  version: 2.6.1
+  resolution: "bare-tcp@npm:2.6.1"
+  dependencies:
+    bare-dns: "npm:^2.0.4"
+    bare-events: "npm:^2.5.4"
+    bare-stream: "npm:^2.6.4"
+  peerDependencies:
+    bare-pipe: "*"
+  peerDependenciesMeta:
+    bare-pipe:
+      optional: true
+  checksum: 10c0/65014c6b8d116e772a6131ee21778770b7255b22f11c320cce6310eb4fc40b30dccdb184ff848692bcfc3d503f8761dc6ed3a9e50f99e3a0579e55ce0440191d
+  languageName: node
+  linkType: hard
+
+"bare-thread@npm:^1.3.0":
+  version: 1.4.1
+  resolution: "bare-thread@npm:1.4.1"
+  dependencies:
+    bare-bundle: "npm:^1.9.0"
+    bare-module-resolve: "npm:^1.11.2"
+    bare-module-traverse: "npm:^2.0.0"
+    bare-url: "npm:^2.4.2"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/5fe2624e636e6ab7274f5fb2b72d5b7227d00587d77f7b9233d04be6331c5494a6f0fe81d41f2ef3fd466c242d93529ced043176307fb686568b849d7cf8c25d
+  languageName: node
+  linkType: hard
+
+"bare-timers@npm:^3.0.3":
+  version: 3.2.5
+  resolution: "bare-timers@npm:3.2.5"
+  peerDependencies:
+    bare-abort-controller: "*"
+  peerDependenciesMeta:
+    bare-abort-controller:
+      optional: true
+  checksum: 10c0/0da932487775c3d7e6f001fb0f5059ae74ba3468c65ff40664a557e6b545fd3fe4c3d2e0c76de871071fcef5ddbfe84941c004dc5e43bd3074ecb036d5855462
+  languageName: node
+  linkType: hard
+
+"bare-tls@npm:^4.0.0":
+  version: 4.2.2
+  resolution: "bare-tls@npm:4.2.2"
+  dependencies:
+    bare-net: "npm:^2.0.1"
+    bare-stream: "npm:^2.6.4"
+  checksum: 10c0/b3feb0f5bb5c598ab7f54ad132cb4fad0d7d876924fe5df3092ba311d49259dbd828a1ac84d8aeacf2144395998b289898b5e0db0b46b4fcfc423fd9066b5c96
+  languageName: node
+  linkType: hard
+
+"bare-tty@npm:^5.0.0, bare-tty@npm:^5.0.3":
+  version: 5.2.2
+  resolution: "bare-tty@npm:5.2.2"
+  dependencies:
+    bare-events: "npm:^2.2.0"
+    bare-signals: "npm:^5.0.0"
+    bare-stream: "npm:^2.0.0"
+  checksum: 10c0/5959845426d55b1477a26b02ad4947bfa226564849dc263b41bb46e1482c00baf8c0c500666060886d4bcdbfccb5c6257d8c786f7cf5d3cf61dcfa5e191aa407
+  languageName: node
+  linkType: hard
+
+"bare-type-stripper@npm:^0.1.2":
+  version: 0.1.9
+  resolution: "bare-type-stripper@npm:0.1.9"
+  dependencies:
+    require-addon: "npm:^1.0.2"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/01452fb99c322bade111f562dd1e4d065635149e74952286be6f4a15eea02fb16350cf00ec79cdc35ec00e5fa85bfda4b95f88a2b04ff77704aa23f155173213
+  languageName: node
+  linkType: hard
+
+"bare-type@npm:^1.0.0, bare-type@npm:^1.0.6, bare-type@npm:^1.1.0, bare-type@npm:^1.3.0, bare-type@npm:^1.4.0":
+  version: 1.6.0
+  resolution: "bare-type@npm:1.6.0"
+  checksum: 10c0/9b5378739e14302da06fec03d99477d6295d4938f48a60ad04218681982716700867d8b9d4a6f003e93ec8b5c0bf187dcd31f25782eb5ad1ef42df037e8d2356
+  languageName: node
+  linkType: hard
+
+"bare-url@npm:^2.0.0, bare-url@npm:^2.0.1, bare-url@npm:^2.2.2, bare-url@npm:^2.4.0, bare-url@npm:^2.4.2":
+  version: 2.7.0
+  resolution: "bare-url@npm:2.7.0"
+  dependencies:
+    bare-buffer: "npm:^3.0.0"
+    bare-path: "npm:^3.0.0"
+  checksum: 10c0/0a039b8698309ef6940401052cba9209dcb18567874880d77b2a318f052c50b18847fa09b4d14c417ef6f9c51ec06c49a59d15f5932271ad226ed289dbb37dd6
+  languageName: node
+  linkType: hard
+
+"bare-utils@npm:^1.5.1":
+  version: 1.6.1
+  resolution: "bare-utils@npm:1.6.1"
+  dependencies:
+    bare-debug-log: "npm:^2.0.0"
+    bare-encoding: "npm:^1.0.0"
+    bare-format: "npm:^1.0.0"
+    bare-inspect: "npm:^3.0.0"
+    bare-stylize: "npm:^0.0.1"
+    bare-type: "npm:^1.0.6"
+  checksum: 10c0/3f61fbfe442f928cfbdfbde43d4a168f46b47cdac2504b395cb9ad9281c260703af54da0b6c58876412cf4052ac71e6e68a285af3d82baed5eb04e5c828c5993
+  languageName: node
+  linkType: hard
+
+"bare-v8@npm:^1.0.1":
+  version: 1.0.2
+  resolution: "bare-v8@npm:1.0.2"
+  checksum: 10c0/e083ca93de699d00bea00a1b116ab68026e7a5f291d176ed1641946ab4bf5e9a00512c1dc7714e3125fdd17e63d0fd64299f81c615aa050eaa85da2bdeb3d060
+  languageName: node
+  linkType: hard
+
+"bare-vm@npm:^1.0.0":
+  version: 1.0.2
+  resolution: "bare-vm@npm:1.0.2"
+  dependencies:
+    bare-realm: "npm:^2.0.0"
+  checksum: 10c0/6ad6bf86e9b7deef41e9d9012b2a9abaea459d4eb1b3bfb4e0e632ccac82858899add18db828aaa570aacdce942846a3655825341982597ee98db5a1deacff6c
+  languageName: node
+  linkType: hard
+
+"bare-wasi@npm:^0.1.0":
+  version: 0.1.3
+  resolution: "bare-wasi@npm:0.1.3"
+  dependencies:
+    bare-hrtime: "npm:^2.1.2"
+    bare-sleep: "npm:^1.0.0"
+    bare-wasm: "npm:^0.1.0"
+  peerDependencies:
+    bare-directory: "*"
+  peerDependenciesMeta:
+    bare-directory:
+      optional: true
+  checksum: 10c0/08288631844c224a8cd6d5d061e703081cdc85ce25eca0cddb236c79e86bce25d7874651e92ee518ad0002156b7fd5df5cd6baf87890430def2720f310af8ad4
+  languageName: node
+  linkType: hard
+
+"bare-wasm-abi@npm:^0.1.0":
+  version: 0.1.2
+  resolution: "bare-wasm-abi@npm:0.1.2"
+  dependencies:
+    bare-type: "npm:^1.4.0"
+    bare-wasi: "npm:^0.1.0"
+    bare-wasm: "npm:^0.1.0"
+  checksum: 10c0/bb5ce2969be580a8872109991be03614ee802b3d032b3d52864c455a6001b81b8277e25885004295a69b1cf21098a8c358acac660df457c3416d2edd85b97a0e
+  languageName: node
+  linkType: hard
+
+"bare-wasm@npm:^0.1.0":
+  version: 0.1.1
+  resolution: "bare-wasm@npm:0.1.1"
+  checksum: 10c0/facec431a77448b37888ec08d2d725b1f5de5cc9c84734a8389ee9a1cd1d5e41df2b6b3242fb5b620a86e92965c764f607b4bf38b1d277eb6dbf665c5545a9ef
+  languageName: node
+  linkType: hard
+
+"bare-wdk-runtime@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "bare-wdk-runtime@npm:3.0.2"
+  dependencies:
+    bare-abort-controller: "npm:^1.0.0"
+    bare-assert: "npm:^1.1.0"
+    bare-async-hooks: "npm:^0.1.0"
+    bare-buffer: "npm:^3.3.1"
+    bare-console: "npm:^6.0.1"
+    bare-crypto: "npm:^1.11.2"
+    bare-dgram: "npm:^1.0.1"
+    bare-diagnostics-channel: "npm:^1.1.0"
+    bare-dns: "npm:^2.1.4"
+    bare-events: "npm:^2.7.0"
+    bare-fetch: "npm:^3.5.0"
+    bare-fs: "npm:^4.2.3"
+    bare-http1: "npm:^4.0.4"
+    bare-https: "npm:^4.0.0"
+    bare-inspector: "npm:^6.0.1"
+    bare-module: "npm:^7.5.0"
+    bare-net: "npm:^2.0.2"
+    bare-os: "npm:^3.6.2"
+    bare-path: "npm:^3.0.0"
+    bare-performance: "npm:^2.0.0"
+    bare-process: "npm:^4.2.1"
+    bare-punycode: "npm:^0.2.0"
+    bare-querystring: "npm:^1.0.0"
+    bare-readline: "npm:^1.1.0"
+    bare-repl: "npm:^7.1.0"
+    bare-sqlite: "npm:^0.1.4"
+    bare-stream: "npm:^2.7.0"
+    bare-string-decoder: "npm:^1.0.0"
+    bare-subprocess: "npm:^6.0.0"
+    bare-timers: "npm:^3.0.3"
+    bare-tls: "npm:^4.0.0"
+    bare-tty: "npm:^5.0.3"
+    bare-url: "npm:^2.2.2"
+    bare-utils: "npm:^1.5.1"
+    bare-v8: "npm:^1.0.1"
+    bare-vm: "npm:^1.0.0"
+    bare-worker: "npm:^4.0.0"
+    bare-ws: "npm:^3.3.0"
+    bare-zlib: "npm:^1.3.1"
+  checksum: 10c0/159b0b10cb63389842c80c0f01399e6ce6bfc9616a49cf1ba0aa188ab5e2f104ce03753c0aa1ada35a976c876d6494f3fdb910c09a777a4035612b52ec5f497f
+  languageName: node
+  linkType: hard
+
+"bare-worker@npm:^4.0.0":
+  version: 4.5.3
+  resolution: "bare-worker@npm:4.5.3"
+  dependencies:
+    bare-broadcast-channel: "npm:^0.2.0"
+    bare-bundle: "npm:^1.11.0"
+    bare-channel: "npm:^5.1.5"
+    bare-events: "npm:^2.2.1"
+    bare-module: "npm:^7.4.0"
+    bare-stream: "npm:^2.13.3"
+    bare-thread: "npm:^1.3.0"
+  checksum: 10c0/c251a1f3970b24145bece67e164cd1153253e1527bdf6912b2cf5dc2f5ae1b2498204ac57ff6ad828a1c0ceb929d6e9c52b98653464ca3cebd94ec3a78d8c209
+  languageName: node
+  linkType: hard
+
+"bare-ws@npm:^3.0.0, bare-ws@npm:^3.3.0":
+  version: 3.3.0
+  resolution: "bare-ws@npm:3.3.0"
+  dependencies:
+    bare-crypto: "npm:^1.2.0"
+    bare-events: "npm:^2.3.1"
+    bare-http1: "npm:^4.0.0"
+    bare-https: "npm:^4.0.0"
+    bare-stream: "npm:^2.1.2"
+  peerDependencies:
+    bare-buffer: "*"
+    bare-url: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+    bare-url:
+      optional: true
+  checksum: 10c0/e274143601deb2d4a8304466aa7c50578d13b9698a54a03fb192ffd9584d7196d6102f579af1cf8d18d15c365bb2f634ca8d4a7d973035f68669b566416f5972
+  languageName: node
+  linkType: hard
+
+"bare-zlib@npm:^1.3.0, bare-zlib@npm:^1.3.1":
+  version: 1.4.2
+  resolution: "bare-zlib@npm:1.4.2"
+  dependencies:
+    bare-stream: "npm:^2.0.0"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/36b168c087b774e1f7e79925321909aaf63bac888c8c26a2d4b6ec1db75e2f57a250e7b69f6f0e18749b0f86cc997538adcda4b2b90aeb3a945187ab850b1308
   languageName: node
   linkType: hard
 
@@ -8979,7 +10009,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bip39@npm:^3.1.0":
+"bip39@npm:3.1.0, bip39@npm:^3.1.0":
   version: 3.1.0
   resolution: "bip39@npm:3.1.0"
   dependencies:
@@ -9693,6 +10723,15 @@ __metadata:
   version: 4.1.1
   resolution: "commander@npm:4.1.1"
   checksum: 10c0/84a76c08fe6cc08c9c93f62ac573d2907d8e79138999312c92d4155bc2325d487d64d13f669b2000c9f8caf70493c1be2dac74fec3c51d5a04f8bc3ae1830bab
+  languageName: node
+  linkType: hard
+
+"compact-encoding@npm:^3.0.1":
+  version: 3.7.2
+  resolution: "compact-encoding@npm:3.7.2"
+  dependencies:
+    b4a: "npm:^1.3.0"
+  checksum: 10c0/48d8bc2a4cea5e034f544c92efca35b2bd65090c837385f7fb230e1c3cd5ac4acf12f12bc3c9e8c3282ced73b4d0050d05e454ad959a19f830ad4600b4fdad4e
   languageName: node
   linkType: hard
 
@@ -11357,6 +12396,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"ethers@npm:6.17.0":
+  version: 6.17.0
+  resolution: "ethers@npm:6.17.0"
+  dependencies:
+    "@adraffy/ens-normalize": "npm:1.11.1"
+    "@noble/curves": "npm:1.2.0"
+    "@noble/hashes": "npm:1.3.2"
+    "@types/node": "npm:22.7.5"
+    aes-js: "npm:4.0.0-beta.5"
+    tslib: "npm:2.7.0"
+    ws: "npm:8.21.0"
+  checksum: 10c0/0a75f3b4cedaaddb95ba31fecdfca04202735564e66512f202069dd1a11946e01c310a158e3a1299b994274e9d9fe11db10c6f7997222a28d79dfecb8f1fd162
+  languageName: node
+  linkType: hard
+
 "ethers@npm:^5.8.0":
   version: 5.8.0
   resolution: "ethers@npm:5.8.0"
@@ -11459,6 +12513,15 @@ __metadata:
   version: 5.0.4
   resolution: "eventemitter3@npm:5.0.4"
   checksum: 10c0/575b8cac8d709e1473da46f8f15ef311b57ff7609445a7c71af5cd42598583eee6f098fa7a593e30f27e94b8865642baa0689e8fa97c016f742abdb3b1bf6d9a
+  languageName: node
+  linkType: hard
+
+"events-universal@npm:^1.0.0":
+  version: 1.0.1
+  resolution: "events-universal@npm:1.0.1"
+  dependencies:
+    bare-events: "npm:^2.7.0"
+  checksum: 10c0/a1d9a5e9f95843650f8ec240dd1221454c110189a9813f32cdf7185759b43f1f964367ac7dca4ebc69150b59043f2d77c7e122b0d03abf7c25477ea5494785a5
   languageName: node
   linkType: hard
 
@@ -11577,6 +12640,13 @@ __metadata:
   version: 3.1.3
   resolution: "fast-deep-equal@npm:3.1.3"
   checksum: 10c0/40dedc862eb8992c54579c66d914635afbec43350afbbe991235fdcb4e3a8d5af1b23ae7e79bef7d4882d0ecee06c3197488026998fb19f72dc95acff1d1b1d0
+  languageName: node
+  linkType: hard
+
+"fast-fifo@npm:^1.3.2":
+  version: 1.3.2
+  resolution: "fast-fifo@npm:1.3.2"
+  checksum: 10c0/d53f6f786875e8b0529f784b59b4b05d4b5c31c651710496440006a398389a579c8dbcd2081311478b5bf77f4b0b21de69109c5a4eabea9d8e8783d1eb864e4c
   languageName: node
   linkType: hard
 
@@ -16541,6 +17611,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"require-addon@npm:^1.0.2, require-addon@npm:^1.1.0":
+  version: 1.3.0
+  resolution: "require-addon@npm:1.3.0"
+  dependencies:
+    bare-addon-resolve: "npm:^1.3.0"
+  checksum: 10c0/30b85f36420ccee2657c42779c2662411a93d3a9ff29f02def69e4bca148c58fb9e8ad56fa4c2502ec18c5786429a9f9acfd5e47457dbd96820b89afa58bd54a
+  languageName: node
+  linkType: hard
+
 "require-directory@npm:^2.1.1":
   version: 2.1.1
   resolution: "require-directory@npm:2.1.1"
@@ -17287,6 +18366,30 @@ __metadata:
   languageName: node
   linkType: hard
 
+"sodium-native@npm:^5.0.1":
+  version: 5.3.0
+  resolution: "sodium-native@npm:5.3.0"
+  dependencies:
+    bare-assert: "npm:^1.2.0"
+    require-addon: "npm:^1.1.0"
+  checksum: 10c0/85b2a2caf58562b550b690b42725bbe67bfe14cbff9ebdd098e2ef3711995384aa7f41e3f4336e74d143bb6e52d2a11841b664490301cb7513ca8c0078bac3fc
+  languageName: node
+  linkType: hard
+
+"sodium-universal@npm:5.0.1":
+  version: 5.0.1
+  resolution: "sodium-universal@npm:5.0.1"
+  dependencies:
+    sodium-native: "npm:^5.0.1"
+  peerDependencies:
+    sodium-javascript: ~0.8.0
+  peerDependenciesMeta:
+    sodium-javascript:
+      optional: true
+  checksum: 10c0/76dc9b418696a6529b370c273055037d0f823578f4137d1ec944d883ffbc7882d739d3da21a223469f6fc48dc86457112b726a5761e6eb879c001f71e6b1f0ca
+  languageName: node
+  linkType: hard
+
 "sonic-boom@npm:^3.7.0":
   version: 3.8.1
   resolution: "sonic-boom@npm:3.8.1"
@@ -17454,6 +18557,17 @@ __metadata:
     readable-stream: "npm:^3.6.0"
     xtend: "npm:^4.0.2"
   checksum: 10c0/f128fb8076d60cd548f229554b6a1a70c08a04b7b2afd4dbe7811d20f27f7d4112562eb8bce86d72a8691df3b50573228afcf1271e55e81f981536c67498bc41
+  languageName: node
+  linkType: hard
+
+"streamx@npm:^2.12.5, streamx@npm:^2.25.0":
+  version: 2.28.1
+  resolution: "streamx@npm:2.28.1"
+  dependencies:
+    events-universal: "npm:^1.0.0"
+    fast-fifo: "npm:^1.3.2"
+    text-decoder: "npm:^1.1.0"
+  checksum: 10c0/90871d76712ad9e00f555ffcb0d33bcbf6823cc2237e8868dcb30666ec76ae34157049042e3cd3251698278ebedf153291026eec7c87ad05c746178a35405f64
   languageName: node
   linkType: hard
 
@@ -17807,10 +18921,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"teex@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "teex@npm:1.0.1"
+  dependencies:
+    streamx: "npm:^2.12.5"
+  checksum: 10c0/8df9166c037ba694b49d32a49858e314c60e513d55ac5e084dbf1ddbb827c5fa43cc389a81e87684419c21283308e9d68bb068798189c767ec4c252f890b8a77
+  languageName: node
+  linkType: hard
+
 "teslabot@npm:^1.3.0":
   version: 1.5.0
   resolution: "teslabot@npm:1.5.0"
   checksum: 10c0/8972005bfc14b9b4110f2b832679cd007012d9c08c2b634fe3ae9265d2816bd65cd0111c0336affdcb58b7279786202a9e7b12b4d8ae4dc3679c7fd795f285dd
+  languageName: node
+  linkType: hard
+
+"text-decoder@npm:^1.1.0":
+  version: 1.2.7
+  resolution: "text-decoder@npm:1.2.7"
+  dependencies:
+    b4a: "npm:^1.6.4"
+  checksum: 10c0/929938ed154fbadb660a7f3d1aca30b7e53649a731af7583168fcfba0c158046325d35d945926e2a512bb62d1a49a7818151c987ea38b48853f01e1615722fc5
   languageName: node
   linkType: hard
 
