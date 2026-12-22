@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `types` points at declarations emitted into `dist` instead of the TypeScript sources. Under `moduleResolution: node16` or `nodenext` the sources failed to compile inside `node_modules`, even with `skipLibCheck`, and the exports were typed `any`.
+- The bundle carries semver 7.8.6, outside the range of GHSA-rfgr-cjwv-66j6 (ReDoS in range parsing). 2.0.2 bundled an affected 7.x release.
 
 ## [2.0.2]
 
