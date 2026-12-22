@@ -59,6 +59,47 @@ describe('patched transitive dependencies', () => {
     }
   });
 
+  it('locks only tar 8.0.2 or later', () => {
+    // Every release before 8.0.2 is in range of an extraction advisory. tar
+    // arrives only through node-gyp, which moved to tar 8 in 13.2.
+    const versions = lockedVersions('tar');
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) {
+      expect(atLeast(version, '8.0.2'), `tar@${version}`).toBe(true);
+    }
+  });
+
+  it('locks only patched versions of ws', () => {
+    // Until 5.2.8, 6.2.7, 7.5.14 and 8.23.0 ws queues a pong for every ping
+    // it receives, without a limit. Majors before 5 were never patched.
+    const floors: Record<string, string> = {
+      0: '5.2.8',
+      1: '5.2.8',
+      2: '5.2.8',
+      3: '5.2.8',
+      4: '5.2.8',
+      5: '5.2.8',
+      6: '6.2.7',
+      7: '7.5.14',
+      8: '8.23.0',
+    };
+    const versions = lockedVersions('ws');
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) {
+      const floor = floors[version.split('.')[0]];
+      if (floor === undefined) continue;
+      expect(atLeast(version, floor), `ws@${version}`).toBe(true);
+    }
+  });
+
+  it('locks no ip-address older than 10.7.4', () => {
+    // node-gyp 12 brought it in through socks; 13 no longer does, so an
+    // empty list is fine here.
+    for (const version of lockedVersions('ip-address')) {
+      expect(atLeast(version, '10.7.4'), `ip-address@${version}`).toBe(true);
+    }
+  });
+
   it('locks no vue-template-compiler', () => {
     // Every release is affected and none is patched; it only ever arrived
     // through vite-plugin-dts 3, which no package builds with.
@@ -103,11 +144,20 @@ const PATCHED_FLOORS: Record<string, Record<number, string>> = {
   'fast-uri': { 3: '3.1.9' },
   glob: { 9: '14.0.2', 10: '14.0.2', 11: '14.0.2', 13: '14.0.2', 14: '14.0.2' },
   hono: { 4: '4.13.16' },
-  'ip-address': { 10: '10.7.4' },
   pbkdf2: { 3: '3.1.7' },
   qs: { 6: '6.16.1' },
   'react-router': { 7: '7.18.0' },
   'react-router-dom': { 7: '7.18.0' },
+  semver: {
+    0: '5.7.3',
+    1: '5.7.3',
+    2: '5.7.3',
+    3: '5.7.3',
+    4: '5.7.3',
+    5: '5.7.3',
+    6: '6.3.2',
+    7: '7.8.6',
+  },
   turbo: { 2: '2.9.14' },
   uuid: { 8: '11.1.1', 9: '11.1.1', 10: '11.1.1', 11: '11.1.1' },
   yaml: { 2: '2.8.3' },
