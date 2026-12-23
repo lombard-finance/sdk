@@ -31,10 +31,24 @@ const [deposit] = await lombard.createDepositAddress({
 
 The catalogs and the wallet token from the sign-in are kept per protocol instance, so several addresses from one instance take one signature. `getSdaProtocol()` builds a new instance on every call: keep the one it returns. API failures are thrown as WDK `ProviderError`, with the original error as `cause`.
 
-## Status
+## Methods
 
-Implemented: `getSupportedRoutes`, `createDepositAddress`.
+| Method                    | Status                                                 |
+| ------------------------- | ------------------------------------------------------ |
+| `getSupportedRoutes`      | Implemented                                            |
+| `createDepositAddress`    | Implemented                                            |
+| `quoteDeposit`            | Not implemented                                        |
+| `getTransfers`            | Not implemented                                        |
+| `getTransfersByRecipient` | Not implemented                                        |
+| `getTransfer`             | Not implemented                                        |
+| `getDepositAddress`       | Not implemented                                        |
+| `deriveDepositAddress`    | Not supported: the API issues the address              |
+| `renewDepositAddress`     | Not supported: addresses are reusable and do not lapse |
+| `recoverDepositAddress`   | Not implemented                                        |
+| `disableDepositAddress`   | Not implemented                                        |
 
-Not yet: `quoteDeposit`, `getTransfers`, smart-contract accounts (their signature is verified asynchronously), and a Bare entry point.
+Methods not implemented here are inherited from WDK's `SdaProtocol` and throw `UnsupportedOperationError`. Next up: `quoteDeposit` and the `getTransfers` family.
+
+Not yet supported either: smart-contract accounts (their signature is verified asynchronously) and a Bare entry point.
 
 `yarn prototype` runs the flow against stage with a throwaway seed.
