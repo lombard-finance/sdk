@@ -10,10 +10,11 @@ import {
   getTokenAddressForChain,
   getUnstakesByAddress,
   PayoutTxStatus,
+  redeemToken,
   type SignerAdapter,
   Token,
+  TOKEN_ADDRESSES,
   toSatoshiBigInt,
-  unstakeLBTC,
 } from '@lombard.finance/sdk';
 import { getOutputScript } from '@lombard.finance/sdk-common';
 import {
@@ -52,7 +53,7 @@ import {
 } from './common';
 
 export interface LombardSwidgeProtocolConfig extends SwidgeProtocolConfig {
-  /** The EVM chain the account holds LBTC on. */
+  /** The EVM chain the account holds LBTC or BTC.b on. */
   chainId: ChainId;
   /** Lombard environment. Defaults to `prod`. */
   env?: Env;
@@ -81,11 +82,19 @@ interface EvmAccountReadOnly extends IWalletAccountReadOnly {
   getTransaction(hash: string): Promise<EvmTransactionReceipt>;
 }
 
-interface UnstakePlan {
+type RedeemableToken = Token.LBTC | Token.BTCb;
+
+interface SourceToken {
+  token: RedeemableToken;
+  address: string;
+}
+
+interface RedeemPlan {
+  source: SourceToken;
   recipient: string;
-  /** LBTC burned, in base units. */
+  /** Tokens burned, in base units. */
   fromTokenAmount: bigint;
-  /** The redeem fee, in LBTC base units. */
+  /** The redeem fee, in base units of the token burned. */
   fee: bigint;
   /** BTC paid out, in satoshis, at the current rate. */
   toTokenAmount: bigint;
@@ -99,6 +108,9 @@ const BASIS_POINTS = 10_000n;
 // The API quotes the LBTC:BTC rate with 18 decimals, as the contract keeps it.
 const RATE_DECIMALS = 18;
 const RATE_SCALE = 10n ** BigInt(RATE_DECIMALS);
+
+// BTC.b pays out one BTC per BTC.b.
+const ONE_TO_ONE = RATE_SCALE;
 
 // WDK's finality for a transaction replaced before it was mined.
 const DROPPED: TransactionReceipt['finality'] = 'dropped';
@@ -156,28 +168,46 @@ function toBaseUnits(value: number | bigint, name: string): bigint {
 }
 
 // Rounded down: the payout is not promised above what the rate gives.
-function toSatoshis(lbtc: bigint, rate: bigint): bigint {
-  return (lbtc * rate) / RATE_SCALE;
+function toSatoshis(amount: bigint, rate: bigint): bigint {
+  return (amount * rate) / RATE_SCALE;
 }
 
-// Rounded up, so the LBTC found pays out at least `satoshis`.
-function toLbtc(satoshis: bigint, rate: bigint): bigint {
+// Rounded up, so the amount found pays out at least `satoshis`.
+function fromSatoshis(satoshis: bigint, rate: bigint): bigint {
   return (satoshis * RATE_SCALE + rate - 1n) / rate;
 }
 
+function findSources(chainId: ChainId, env: Env): SourceToken[] {
+  const sources: SourceToken[] = [];
+  const lbtc = getTokenAddressForChain(chainId, AddressKind.Token, env);
+  const btcb = TOKEN_ADDRESSES[Token.BTCb]?.[env]?.[chainId];
+
+  if (lbtc) {
+    sources.push({ token: Token.LBTC, address: lbtc });
+  }
+
+  // Avalanche lists BTC.b as a token and an adapter: it redeems through the
+  // adapter after a separate approval, which this protocol does not send.
+  if (typeof btcb === 'string') {
+    sources.push({ token: Token.BTCb, address: btcb });
+  }
+
+  return sources;
+}
+
 /**
- * Unstakes LBTC on an EVM chain to native BTC.
+ * Redeems LBTC or BTC.b on an EVM chain to native BTC.
  *
  * The SDK simulates and encodes the redemption, and the account sends it. The
- * contract burns the LBTC at once; the BTC is paid out later, and
- * `getSwidgeStatus` reports the payout. Quoted payouts use the LBTC:BTC rate
- * at the time of the quote.
+ * contract burns the tokens at once; the BTC is paid out later, and
+ * `getSwidgeStatus` reports the payout. LBTC pays out at the LBTC:BTC rate at
+ * the time of the quote, BTC.b one to one. BTC.b on Avalanche is not supported.
  */
 export class LombardSwidgeProtocol extends SwidgeProtocol {
   private readonly _env: Env;
   private readonly _chainId: ChainId;
   private readonly _rpcUrl?: string;
-  private readonly _lbtcAddress: string;
+  private readonly _sources: SourceToken[];
   private readonly _chainName: string;
   private readonly _nativeToken: string;
 
@@ -190,20 +220,17 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     this._env = parseEnv(config.env);
     this._chainId = config.chainId;
     this._rpcUrl = config.rpcUrl;
+    this._sources = findSources(config.chainId, this._env);
 
-    const lbtcAddress = getTokenAddressForChain(
-      config.chainId,
-      AddressKind.Token,
-      this._env,
-    );
     // Only EVM chains have an entry here.
     const chain = CHAIN_ID_TO_VIEM_CHAIN_MAP[config.chainId];
 
-    if (!lbtcAddress || !chain) {
-      throw new ValueError(`LBTC is not on chain ${config.chainId}`);
+    if (this._sources.length === 0 || !chain) {
+      throw new ValueError(
+        `No LBTC or BTC.b this protocol can redeem on chain ${config.chainId}`,
+      );
     }
 
-    this._lbtcAddress = lbtcAddress;
     this._chainName = chain.name;
     this._nativeToken = chain.nativeCurrency.symbol;
   }
@@ -226,8 +253,9 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
   }
 
   /**
-   * Without options, lists LBTC and BTC. Any option scopes the answer to the
-   * route, which leaves BTC, or nothing for a chain or token it does not use.
+   * Without options, lists the tokens it redeems and BTC. Any option scopes
+   * the answer to the route, which leaves BTC, or nothing for a chain or
+   * token it does not use.
    */
   async getSupportedTokens(
     options: SwidgeSupportedTokensOptions = {},
@@ -236,7 +264,7 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
 
     if (
       (fromChain !== undefined && Number(fromChain) !== this._chainId) ||
-      (fromToken !== undefined && !this._isLbtc(fromToken)) ||
+      (fromToken !== undefined && !this._findSource(fromToken)) ||
       (toChain !== undefined && toChain !== getBitcoinChain(this._env))
     ) {
       return [];
@@ -247,12 +275,19 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       fromToken !== undefined ||
       toChain !== undefined;
 
-    return isScoped ? [this._getBtc()] : [this._getLbtc(), this._getBtc()];
+    if (isScoped) {
+      return [this._getBtc()];
+    }
+
+    return [
+      ...this._sources.map((source) => this._getSupportedToken(source)),
+      this._getBtc(),
+    ];
   }
 
   async quoteSwidge(options: SwidgeOptions): Promise<SwidgeQuote> {
-    const account = this._getReadOnlyAccount('quote an unstake');
-    const plan = await this._planUnstake(options);
+    const account = this._getReadOnlyAccount('quote a redeem');
+    const plan = await this._planRedeem(options);
     const transaction = await this._buildTransaction(account, plan);
     const { fee: networkFee } = await account.quoteSendTransaction(transaction);
 
@@ -268,8 +303,8 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     options: SwidgeOptions,
     config?: SwidgeProtocolConfig,
   ): Promise<SwidgeResult> {
-    const account = getFullAccount(this._account, 'unstake LBTC');
-    const plan = await this._planUnstake(options);
+    const account = getFullAccount(this._account, 'redeem to BTC');
+    const plan = await this._planRedeem(options);
 
     // A key the call leaves undefined keeps the configured limit.
     this._assertFeeLimits(plan, {
@@ -298,7 +333,7 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
   }
 
   /**
-   * `id` is the hash of the unstake transaction. The API lists the unstake
+   * `id` is the hash of the redeem transaction. The API lists the redeem
    * once that transaction is mined and indexed, and records the payout.
    */
   async getSwidgeStatus(id: string): Promise<SwidgeStatusResult> {
@@ -306,7 +341,7 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       throw new ValueError(`Not a transaction hash: ${id}`);
     }
 
-    const account = this._getReadOnlyAccount('read an unstake');
+    const account = this._getReadOnlyAccount('read a redeem');
     const address = await account.getAddress();
     const source = this._getSourceTransaction(id);
 
@@ -331,7 +366,7 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       return { status: 'completed', transactions };
     }
 
-    // A sanctioned unstake is held: its payout is never sent.
+    // A sanctioned redeem is held: its payout is never sent.
     if (unstake?.sanctioned) {
       return { status: 'failed', transactions: [source] };
     }
@@ -340,15 +375,15 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       return { status: 'pending', transactions: [source] };
     }
 
-    // Not listed yet: in the mempool, mined but not indexed, or not an
-    // unstake at all. Throws NoSuchElementError for a hash the chain never saw.
+    // Not listed yet: in the mempool, mined but not indexed, or not a redeem
+    // at all. Throws NoSuchElementError for a hash the chain never saw.
     const transaction = await account.getTransaction(id);
     const { receipt } = transaction;
 
     // Only a mined transaction says where it went and who sent it.
-    if (receipt && !this._isUnstakeBy(receipt, address)) {
+    if (receipt && !this._isRedeemBy(receipt, address)) {
       throw new NoSuchElementError(
-        `${id} is not an LBTC unstake by ${address}`,
+        `${id} is not a redeem to BTC by ${address}`,
       );
     }
 
@@ -359,16 +394,19 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     return { status: 'pending', transactions: [source] };
   }
 
-  private async _planUnstake(options: SwidgeOptions): Promise<UnstakePlan> {
+  private async _planRedeem(options: SwidgeOptions): Promise<RedeemPlan> {
     const bitcoinChain = getBitcoinChain(this._env);
+    const source = this._findSource(options.fromToken);
 
     if (
-      !this._isLbtc(options.fromToken) ||
+      !source ||
       options.toToken !== NATIVE_BTC ||
       options.toChain !== bitcoinChain
     ) {
+      const tokens = this._sources.map(({ token }) => token).join(' or ');
+
       throw new ValueError(
-        `Only LBTC on chain ${this._chainId} to ${NATIVE_BTC} on ${bitcoinChain} is supported`,
+        `Only ${tokens} on chain ${this._chainId} to ${NATIVE_BTC} on ${bitcoinChain} is supported`,
       );
     }
 
@@ -379,18 +417,20 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
         : toBaseUnits(options.minAmountOut, 'minAmountOut');
     const recipient = await this._parseRecipient(options.recipient);
 
-    const { fee, minimum, rate } = await this._readRedeemTerms();
+    const { fee, minimum, rate } = await this._readRedeemTerms(source.token);
 
-    // The contract takes the fee from the LBTC and redeems the rest, which
-    // pays out in BTC at the LBTC:BTC rate.
+    // The contract takes the fee from the amount and redeems the rest, which
+    // pays out in BTC at the token's rate.
     const afterFee =
-      exact.side === EXACT_IN ? exact.amount - fee : toLbtc(exact.amount, rate);
+      exact.side === EXACT_IN
+        ? exact.amount - fee
+        : fromSatoshis(exact.amount, rate);
     const fromTokenAmount = afterFee + fee;
     const toTokenAmount = toSatoshis(afterFee, rate);
 
     if (afterFee < minimum) {
       throw new ValueError(
-        `The amount must be at least ${fee + minimum} LBTC base units: a fee of ${fee} and ${minimum} to redeem`,
+        `The amount must be at least ${fee + minimum} ${source.token} base units: a fee of ${fee} and ${minimum} to redeem`,
       );
     }
 
@@ -401,7 +441,7 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       );
     }
 
-    return { recipient, fromTokenAmount, toTokenAmount, fee };
+    return { source, recipient, fromTokenAmount, toTokenAmount, fee };
   }
 
   private async _parseRecipient(recipient?: string): Promise<string> {
@@ -429,43 +469,54 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     return recipient;
   }
 
-  private async _readRedeemTerms(): Promise<{
+  private async _readRedeemTerms(token: RedeemableToken): Promise<{
     fee: bigint;
     minimum: bigint;
     rate: bigint;
   }> {
-    const tokenParameters = { token: Token.LBTC, ...this._getReadParameters() };
+    const tokenParameters = { token, ...this._getReadParameters() };
 
     return callProvider(async () => {
-      const [feeBtc, minimumBtc, ratios] = await Promise.all([
+      const [feeBtc, minimumBtc, rate] = await Promise.all([
         getRedeemFee(tokenParameters),
         getMinRedeemAmount(tokenParameters),
-        getExchangeRatio({ env: this._env }),
+        this._readRate(token),
       ]);
-      const price = ratios[Token.LBTC]?.BTCTokenRatio;
-
-      if (!price?.isGreaterThan(0)) {
-        throw new Error('The API returned no LBTC:BTC rate');
-      }
 
       return {
         fee: toSatoshiBigInt(feeBtc),
         minimum: toSatoshiBigInt(minimumBtc),
-        rate: BigInt(price.shiftedBy(RATE_DECIMALS).toFixed(0)),
+        rate,
       };
     });
   }
 
+  private async _readRate(token: RedeemableToken): Promise<bigint> {
+    if (token === Token.BTCb) {
+      return ONE_TO_ONE;
+    }
+
+    const ratios = await getExchangeRatio({ env: this._env });
+    const price = ratios[Token.LBTC]?.BTCTokenRatio;
+
+    if (!price?.isGreaterThan(0)) {
+      throw new Error('The API returned no LBTC:BTC rate');
+    }
+
+    return BigInt(price.shiftedBy(RATE_DECIMALS).toFixed(0));
+  }
+
   private async _buildTransaction(
     account: EvmAccountReadOnly,
-    plan: UnstakePlan,
+    plan: RedeemPlan,
   ): Promise<EvmTransaction> {
+    const { source } = plan;
     const address = await account.getAddress();
-    const balance = await account.getTokenBalance(this._lbtcAddress);
+    const balance = await account.getTokenBalance(source.address);
 
     if (balance < plan.fromTokenAmount) {
       throw new SwidgeError(
-        `The account holds ${balance} LBTC, less than ${plan.fromTokenAmount}`,
+        `The account holds ${balance} ${source.token}, less than ${plan.fromTokenAmount}`,
         { reason: SwidgeErrorReason.INSUFFICIENT_TOKEN_BALANCE },
       );
     }
@@ -491,17 +542,17 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     };
 
     return callProvider(async () => {
-      await unstakeLBTC({
+      await redeemToken({
         signer,
         account: address as `0x${string}`,
         btcAddress: plan.recipient,
         amount: fromSatoshi(plan.fromTokenAmount.toString()).toFixed(),
-        tokenIn: Token.LBTC,
+        tokenIn: source.token,
         ...this._getReadParameters(),
       });
 
       if (!built.transaction?.to) {
-        throw new Error('The SDK built no unstake transaction');
+        throw new Error('The SDK built no redeem transaction');
       }
 
       return built.transaction;
@@ -509,14 +560,14 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
   }
 
   private _assertFeeLimits(
-    plan: UnstakePlan,
+    plan: RedeemPlan,
     config: SwidgeProtocolConfig,
   ): void {
     // The network fee is paid in the chain's native token, so a share of the
-    // LBTC amount says nothing about it.
+    // redeemed amount says nothing about it.
     if (config.maxNetworkFeeBps !== undefined) {
       throw new ValueError(
-        'maxNetworkFeeBps is not supported: the network fee is not paid in LBTC',
+        'maxNetworkFeeBps is not supported: the network fee is not paid in the redeemed token',
       );
     }
 
@@ -534,12 +585,12 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     }
   }
 
-  private _getFees(plan: UnstakePlan, networkFee: bigint): SwidgeFee[] {
+  private _getFees(plan: RedeemPlan, networkFee: bigint): SwidgeFee[] {
     return [
       {
         type: 'protocol',
         amount: plan.fee,
-        token: this._lbtcAddress,
+        token: plan.source.address,
         chain: this._chainId,
         included: true,
         description: 'Redeem fee, taken from the amount',
@@ -572,28 +623,30 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     return { hash, chain: this._chainId, type: 'source' };
   }
 
-  private _isLbtc(token: string): boolean {
-    return token.toLowerCase() === this._lbtcAddress.toLowerCase();
+  private _findSource(token: string): SourceToken | undefined {
+    return this._sources.find(
+      ({ address }) => address.toLowerCase() === token.toLowerCase(),
+    );
   }
 
-  private _isUnstakeBy(
+  private _isRedeemBy(
     receipt: { to: string | null; from: string },
     address: string,
   ): boolean {
     return (
       receipt.to !== null &&
-      this._isLbtc(receipt.to) &&
+      this._findSource(receipt.to) !== undefined &&
       receipt.from.toLowerCase() === address.toLowerCase()
     );
   }
 
-  private _getLbtc(): SwidgeSupportedToken {
+  private _getSupportedToken(source: SourceToken): SwidgeSupportedToken {
     return {
-      token: this._lbtcAddress,
+      token: source.address,
       chain: this._chainId,
-      symbol: Token.LBTC,
+      symbol: source.token,
       decimals: BTC_DECIMALS,
-      address: this._lbtcAddress,
+      address: source.address,
     };
   }
 

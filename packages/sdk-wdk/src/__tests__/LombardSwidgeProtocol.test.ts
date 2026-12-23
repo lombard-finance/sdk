@@ -9,9 +9,11 @@ import {
   getTokenAddressForChain,
   getUnstakesByAddress,
   PayoutTxStatus,
+  redeemToken,
   type SignerAdapter,
+  Token,
+  TOKEN_ADDRESSES,
   type Unstake,
-  unstakeLBTC,
 } from '@lombard.finance/sdk';
 import { type IWalletAccount, ProviderErrorReason } from '@tetherto/wdk-wallet';
 import {
@@ -38,7 +40,7 @@ vi.mock('@lombard.finance/sdk', async (importOriginal) => ({
   getRedeemFee: vi.fn(),
   getMinRedeemAmount: vi.fn(),
   getUnstakesByAddress: vi.fn(),
-  unstakeLBTC: vi.fn(),
+  redeemToken: vi.fn(),
 }));
 
 const ACCOUNT_ADDRESS = '0x00000000000000000000000000000000000000A1';
@@ -53,6 +55,19 @@ const LBTC_SEPOLIA = getTokenAddressForChain(
   AddressKind.Token,
   Env.stage,
 ) as string;
+const BTCB_ETHEREUM = TOKEN_ADDRESSES[Token.BTCb]?.[Env.prod]?.[
+  ChainId.ethereum
+] as string;
+const LBTC_AVALANCHE = getTokenAddressForChain(
+  ChainId.avalanche,
+  AddressKind.Token,
+  Env.prod,
+) as string;
+const BTCB_AVALANCHE = (
+  TOKEN_ADDRESSES[Token.BTCb]?.[Env.prod]?.[ChainId.avalanche] as {
+    token: string;
+  }
+).token;
 // BIP-173 and BIP-86 test vectors, and two addresses the contract refuses.
 const MAINNET_ADDRESS = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
 const TESTNET_ADDRESS = 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx';
@@ -193,7 +208,7 @@ beforeEach(() => {
     fromSatoshi(MINIMUM.toString()),
   );
   vi.mocked(getUnstakesByAddress).mockResolvedValue([]);
-  vi.mocked(unstakeLBTC).mockImplementation(async (parameters) => {
+  vi.mocked(redeemToken).mockImplementation(async (parameters) => {
     if (!('signer' in parameters)) {
       throw new Error('Expected the signer flow');
     }
@@ -211,7 +226,7 @@ describe('LombardSwidgeProtocol', () => {
       },
     );
 
-    it('refuses a chain without LBTC in the environment', () => {
+    it('refuses a chain without LBTC or BTC.b in the environment', () => {
       expect(() => createProtocol(null, { chainId: ChainId.sepolia })).toThrow(
         ValueError,
       );
@@ -251,6 +266,13 @@ describe('LombardSwidgeProtocol', () => {
       decimals: 8,
       address: LBTC_ETHEREUM,
     };
+    const BTCB = {
+      token: BTCB_ETHEREUM,
+      chain: ChainId.ethereum,
+      symbol: 'BTC.b',
+      decimals: 8,
+      address: BTCB_ETHEREUM,
+    };
     const BTC = {
       token: 'BTC',
       chain: 'bitcoin',
@@ -259,17 +281,27 @@ describe('LombardSwidgeProtocol', () => {
       name: 'Bitcoin',
     };
 
-    it('lists LBTC and BTC without options', async () => {
+    it('lists LBTC, BTC.b and BTC without options', async () => {
       await expect(createProtocol().getSupportedTokens()).resolves.toEqual([
         LBTC,
+        BTCB,
         BTC,
       ]);
+    });
+
+    it('leaves BTC.b out on Avalanche', async () => {
+      const tokens = await createProtocol(null, {
+        chainId: ChainId.avalanche,
+      }).getSupportedTokens();
+
+      expect(tokens.map(({ token }) => token)).toEqual([LBTC_AVALANCHE, 'BTC']);
     });
 
     it.each([
       { fromChain: ChainId.ethereum },
       { fromChain: String(ChainId.ethereum) },
       { fromToken: LBTC_ETHEREUM.toUpperCase().replace('0X', '0x') },
+      { fromToken: BTCB_ETHEREUM },
       { toChain: 'bitcoin' },
     ])('scopes the route to BTC: %o', async (options) => {
       await expect(
@@ -317,19 +349,91 @@ describe('LombardSwidgeProtocol', () => {
           },
         ],
       });
-      expect(unstakeLBTC).toHaveBeenCalledWith(
-        expect.objectContaining({
-          account: ACCOUNT_ADDRESS,
-          btcAddress: MAINNET_ADDRESS,
-          amount: '0.001',
-          chainId: ChainId.ethereum,
-          env: Env.prod,
-        }),
-      );
+      // No tokenOut: the SDK redeems to BTC rather than to another token.
+      expect(redeemToken).toHaveBeenCalledWith({
+        signer: expect.any(Object),
+        account: ACCOUNT_ADDRESS,
+        btcAddress: MAINNET_ADDRESS,
+        amount: '0.001',
+        tokenIn: Token.LBTC,
+        chainId: ChainId.ethereum,
+        env: Env.prod,
+        rpcUrl: undefined,
+      });
+      expect(account.getTokenBalance).toHaveBeenCalledWith(LBTC_ETHEREUM);
       expect(account.quoteSendTransaction).toHaveBeenCalledWith(
         SENT_TRANSACTION,
       );
       expect(account.sendTransaction).not.toHaveBeenCalled();
+    });
+
+    describe('from BTC.b', () => {
+      function btcbOptions(
+        overrides: Partial<SwidgeOptions> = {},
+      ): SwidgeOptions {
+        return unstakeOptions({ fromToken: BTCB_ETHEREUM, ...overrides });
+      }
+
+      it('pays out one to one after the fee', async () => {
+        const account = createAccount();
+
+        const quote = await createProtocol(account).quoteSwidge(btcbOptions());
+
+        expect(quote).toMatchObject({
+          fromTokenAmount: AMOUNT,
+          toTokenAmount: AMOUNT - FEE,
+          toTokenAmountMin: AMOUNT - FEE,
+        });
+        expect(quote.fees[0]).toMatchObject({
+          type: 'protocol',
+          amount: FEE,
+          token: BTCB_ETHEREUM,
+        });
+        expect(getExchangeRatio).not.toHaveBeenCalled();
+        expect(account.getTokenBalance).toHaveBeenCalledWith(BTCB_ETHEREUM);
+        expect(redeemToken).toHaveBeenCalledWith(
+          expect.objectContaining({ tokenIn: Token.BTCb, amount: '0.001' }),
+        );
+      });
+
+      it('burns the payout and the fee for an exact-out payout', async () => {
+        const quote = await createProtocol().quoteSwidge(
+          btcbOptions(exactOut(AMOUNT)),
+        );
+
+        expect(quote.fromTokenAmount).toBe(AMOUNT + FEE);
+        expect(quote.toTokenAmount).toBe(AMOUNT);
+      });
+
+      it('reads the BTC.b fee and minimum', async () => {
+        await createProtocol().quoteSwidge(btcbOptions());
+
+        const parameters = {
+          token: Token.BTCb,
+          chainId: ChainId.ethereum,
+          env: Env.prod,
+          rpcUrl: undefined,
+        };
+        expect(getRedeemFee).toHaveBeenCalledWith(parameters);
+        expect(getMinRedeemAmount).toHaveBeenCalledWith(parameters);
+      });
+
+      it('refuses BTC.b on Avalanche', async () => {
+        await expect(
+          createProtocol(createAccount(), {
+            chainId: ChainId.avalanche,
+          }).quoteSwidge(btcbOptions({ fromToken: BTCB_AVALANCHE })),
+        ).rejects.toThrow(ValueError);
+        expect(redeemToken).not.toHaveBeenCalled();
+      });
+
+      it('quotes LBTC on Avalanche', async () => {
+        await expect(
+          createProtocol(createAccount(), {
+            chainId: ChainId.avalanche,
+          }).quoteSwidge(unstakeOptions({ fromToken: LBTC_AVALANCHE })),
+        ).resolves.toMatchObject({ toTokenAmount: PAYOUT });
+      });
     });
 
     it('burns enough LBTC for an exact-out payout', async () => {
@@ -339,7 +443,7 @@ describe('LombardSwidgeProtocol', () => {
 
       expect(quote.fromTokenAmount).toBe(AMOUNT);
       expect(quote.toTokenAmount).toBe(PAYOUT);
-      expect(unstakeLBTC).toHaveBeenCalledWith(
+      expect(redeemToken).toHaveBeenCalledWith(
         expect.objectContaining({ amount: '0.001' }),
       );
     });
@@ -463,7 +567,7 @@ describe('LombardSwidgeProtocol', () => {
       await expect(
         createProtocol().quoteSwidge(unstakeOptions(overrides)),
       ).rejects.toThrow(ValueError);
-      expect(unstakeLBTC).not.toHaveBeenCalled();
+      expect(redeemToken).not.toHaveBeenCalled();
     });
 
     it.each([MAINNET_ADDRESS, P2WSH_ADDRESS, P2TR_ADDRESS])(
@@ -535,7 +639,7 @@ describe('LombardSwidgeProtocol', () => {
       expect((error as SwidgeError).reason).toBe(
         SwidgeErrorReason.INSUFFICIENT_TOKEN_BALANCE,
       );
-      expect(unstakeLBTC).not.toHaveBeenCalled();
+      expect(redeemToken).not.toHaveBeenCalled();
     });
 
     it('needs an account', async () => {
@@ -553,7 +657,7 @@ describe('LombardSwidgeProtocol', () => {
     });
 
     it('reports an SDK failure as a provider error', async () => {
-      vi.mocked(unstakeLBTC).mockRejectedValueOnce(
+      vi.mocked(redeemToken).mockRejectedValueOnce(
         new Error('simulation reverted'),
       );
 
@@ -568,7 +672,7 @@ describe('LombardSwidgeProtocol', () => {
     });
 
     it('reports an SDK that never signs as a provider error', async () => {
-      vi.mocked(unstakeLBTC).mockResolvedValueOnce('0x');
+      vi.mocked(redeemToken).mockResolvedValueOnce('0x');
 
       await expect(
         createProtocol().quoteSwidge(unstakeOptions()),
@@ -597,6 +701,21 @@ describe('LombardSwidgeProtocol', () => {
         ['protocol', FEE],
         ['network', SENT_GAS],
       ]);
+    });
+
+    it('sends a BTC.b redeem within the protocol fee limit', async () => {
+      const account = createAccount();
+
+      const result = await createProtocol(account, {
+        maxProtocolFeeBps: 100,
+      }).swidge(unstakeOptions({ fromToken: BTCB_ETHEREUM }));
+
+      expect(account.sendTransaction).toHaveBeenCalledWith(SENT_TRANSACTION);
+      expect(result).toMatchObject({
+        fromTokenAmount: AMOUNT,
+        toTokenAmount: AMOUNT - FEE,
+      });
+      expect(result.fees[0]).toMatchObject({ token: BTCB_ETHEREUM });
     });
 
     it('needs a full account', async () => {
@@ -739,6 +858,13 @@ describe('LombardSwidgeProtocol', () => {
         'pending',
       ],
       ['mined and not indexed yet', minedTransaction(), 'pending'],
+      [
+        'a BTC.b redeem mined and not indexed yet',
+        minedTransaction({
+          receipt: { to: BTCB_ETHEREUM, from: ACCOUNT_ADDRESS },
+        }),
+        'pending',
+      ],
       ['reverted', minedTransaction({ success: false }), 'failed'],
       [
         'replaced before it was mined',

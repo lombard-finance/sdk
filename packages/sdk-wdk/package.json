@@ -2,7 +2,7 @@
   "name": "@lombard.finance/sdk-wdk",
   "version": "0.1.0",
   "private": true,
-  "description": "Lombard protocols for the Wallet Development Kit: mint LBTC and BTC.b from native BTC, and unstake LBTC to BTC",
+  "description": "Lombard protocols for the Wallet Development Kit: mint LBTC and BTC.b from native BTC, and redeem them to BTC",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
