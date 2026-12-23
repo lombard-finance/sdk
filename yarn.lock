@@ -2850,6 +2850,7 @@ __metadata:
   resolution: "@lombard.finance/sdk-wdk@workspace:packages/sdk-wdk"
   dependencies:
     "@lombard.finance/sdk": "workspace:*"
+    "@lombard.finance/sdk-common": "workspace:*"
     "@tetherto/wdk": "npm:1.0.0-beta.24"
     "@tetherto/wdk-wallet": "npm:1.0.0-beta.28"
     "@tetherto/wdk-wallet-evm": "npm:1.0.0-beta.29"

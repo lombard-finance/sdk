@@ -2,7 +2,7 @@
   "name": "@lombard.finance/sdk-wdk",
   "version": "0.1.0",
   "private": true,
-  "description": "Lombard deposit addresses for the Wallet Development Kit: mint LBTC and BTC.b from native BTC",
+  "description": "Lombard protocols for the Wallet Development Kit: mint LBTC and BTC.b from native BTC, and unstake LBTC to BTC",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -36,6 +36,7 @@
     "lombard",
     "wdk",
     "sda",
+    "swidge",
     "bitcoin",
     "lbtc"
   ],
@@ -43,7 +44,8 @@
     "@tetherto/wdk-wallet": "^1.0.0-beta.28"
   },
   "dependencies": {
-    "@lombard.finance/sdk": "workspace:*"
+    "@lombard.finance/sdk": "workspace:*",
+    "@lombard.finance/sdk-common": "workspace:*"
   },
   "devDependencies": {
     "@tetherto/wdk": "1.0.0-beta.24",

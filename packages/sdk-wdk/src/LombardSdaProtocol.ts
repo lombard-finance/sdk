@@ -28,8 +28,17 @@ import {
   type SdaRoutesOptions,
   type SdaToken,
   ValueError,
-  WdkError,
 } from '@tetherto/wdk-wallet/protocols';
+
+import {
+  BITCOIN_NAME,
+  BTC_DECIMALS,
+  callProvider,
+  getBitcoinChain,
+  getFullAccount,
+  NATIVE_BTC,
+  parseEnv,
+} from './common';
 
 export interface LombardSdaProtocolConfig {
   /** Lombard environment. Defaults to `prod`. */
@@ -47,14 +56,6 @@ const TOKEN_BY_ASSET_TYPE: Record<string, OutputToken> = {
   btcb: Token.BTCb,
 };
 
-const BTC_DECIMALS = 8;
-
-const NATIVE_BTC = 'BTC';
-
-// Lombard's non-production environments take deposits on signet.
-const BITCOIN_CHAIN: Blockchain = 'bitcoin';
-const BITCOIN_SIGNET_CHAIN: Blockchain = 'bitcoin-signet';
-
 // EOA signatures verify the same on every EVM chain, so the auth API only
 // needs to know the network family.
 const EVM_AUTH_CHAIN = 'ethereum';
@@ -62,14 +63,10 @@ const EVM_AUTH_CHAIN_TESTNET = 'ethereum_sepolia';
 
 const EVM_ECOSYSTEM = 'evm';
 
-// dev and ibc are internal environments for backend work in progress.
-const SUPPORTED_ENVS: Env[] = [Env.prod, Env.stage, Env.testnet];
-
 const CHAINS_PATH = 'v2/chains';
 const ASSETS_PATH = 'v2/assets';
 const CATALOG_TIMEOUT_MS = 30_000;
 
-const UNAUTHORIZED_JWT_ERROR = 'UnauthorizedWalletJwtError';
 const FETCH_TIMEOUT_ERROR = 'TimeoutError';
 
 interface CatalogChain {
@@ -116,11 +113,7 @@ export class LombardSdaProtocol extends SdaProtocol {
   ) {
     super(account as IWalletAccount);
 
-    if (config.env !== undefined && !SUPPORTED_ENVS.includes(config.env)) {
-      throw new ValueError(`Unsupported Lombard environment: ${config.env}`);
-    }
-
-    this._env = config.env ?? Env.prod;
+    this._env = parseEnv(config.env);
     this._partnerId = config.partnerId;
     this._referrerCode = config.referrerCode;
   }
@@ -160,7 +153,7 @@ export class LombardSdaProtocol extends SdaProtocol {
   async createDepositAddress(
     options: SdaCreateDepositAddressOptions,
   ): Promise<SdaDepositAddress[]> {
-    const account = this._getFullAccount();
+    const account = getFullAccount(this._account, 'create a deposit address');
     const sourceChain = this._getSourceChain();
 
     if (
@@ -391,20 +384,8 @@ export class LombardSdaProtocol extends SdaProtocol {
     });
   }
 
-  private _getFullAccount(): IWalletAccount {
-    const account = this._account as IWalletAccount | undefined;
-
-    if (!account || typeof account.sign !== 'function') {
-      throw new AccountRequiredError(
-        'A full account is required to create a deposit address',
-      );
-    }
-
-    return account;
-  }
-
   private _getSourceChain(): Blockchain {
-    return this._env === Env.prod ? BITCOIN_CHAIN : BITCOIN_SIGNET_CHAIN;
+    return getBitcoinChain(this._env);
   }
 
   private _parseOutputToken(outputAsset?: string): OutputToken {
@@ -429,7 +410,7 @@ export class LombardSdaProtocol extends SdaProtocol {
       chain: this._getSourceChain(),
       symbol: NATIVE_BTC,
       decimals: BTC_DECIMALS,
-      name: 'Bitcoin',
+      name: BITCOIN_NAME,
     };
   }
 
@@ -441,24 +422,6 @@ export class LombardSdaProtocol extends SdaProtocol {
       decimals: BTC_DECIMALS,
       address: route.tokenAddress,
     };
-  }
-}
-
-async function callProvider<T>(call: () => Promise<T>): Promise<T> {
-  try {
-    return await call();
-  } catch (error) {
-    if (error instanceof WdkError) {
-      throw error;
-    }
-
-    const message = error instanceof Error ? error.message : String(error);
-    const reason =
-      error instanceof Error && error.name === UNAUTHORIZED_JWT_ERROR
-        ? ProviderErrorReason.UNAUTHORIZED
-        : ProviderErrorReason.INTERNAL_SERVER_ERROR;
-
-    throw new ProviderError(message, { reason, cause: error });
   }
 }
 
