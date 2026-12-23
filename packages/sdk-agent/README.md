@@ -82,7 +82,7 @@ import { allTools, toolsByName } from "@lombard.finance/sdk-agent";
 | `get_balance` | Get both LBTC and BTC.b balances in a single call |
 | `get_token_balance` | Check any ERC-20 token balance by contract address |
 | `get_exchange_rate` | Current LBTC/BTC exchange rate and minimum stake amount |
-| `get_lbtc_apy` | Current LBTC base staking APY |
+| `get_lbtc_apy` | Current estimated LBTC staking APY |
 
 ### BTC Staking (Native Bitcoin)
 

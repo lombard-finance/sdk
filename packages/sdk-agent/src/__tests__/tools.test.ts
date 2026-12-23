@@ -1,3 +1,4 @@
+import { Env } from "@lombard.finance/sdk";
 import BigNumber from "bignumber.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +26,7 @@ import {
 } from "../tools";
 
 const mockGetEarnWithdrawals = vi.fn();
+const mockGetEstimatedApy = vi.fn();
 
 vi.mock("@lombard.finance/sdk", async () => {
   const actual = await vi.importActual<Record<string, unknown>>(
@@ -40,6 +42,7 @@ vi.mock("@lombard.finance/sdk", async () => {
       minAmount: 100000,
     }),
     getEarnWithdrawals: (params: unknown) => mockGetEarnWithdrawals(params),
+    getEstimatedApy: (params: unknown) => mockGetEstimatedApy(params),
   };
 });
 
@@ -109,9 +112,35 @@ describe("prepareBtcToLbtcDeposit", () => {
 });
 
 describe("getLbtcApy", () => {
+  beforeEach(() => {
+    mockGetEstimatedApy.mockReset();
+  });
+
   it("has correct name and schema", () => {
     expect(getLbtcApy.name).toBe("get_lbtc_apy");
     expect(typeof getLbtcApy.execute).toBe("function");
+  });
+
+  it("reads the estimated APY on mainnet", async () => {
+    mockGetEstimatedApy.mockResolvedValue({
+      estimatedApy: new BigNumber(0.0207),
+    });
+
+    const result = await getLbtcApy.execute({});
+
+    expect(mockGetEstimatedApy).toHaveBeenCalledWith({ env: Env.prod });
+    expect(result).toEqual({
+      estimatedApy: "0.0207",
+      description: "Estimated LBTC staking APY: 2.07%.",
+    });
+  });
+
+  it("returns the error when the request fails", async () => {
+    mockGetEstimatedApy.mockRejectedValue(new Error("Request failed"));
+
+    const result = await getLbtcApy.execute({});
+
+    expect(result).toMatchObject({ estimatedApy: "", error: "Request failed" });
   });
 });
 

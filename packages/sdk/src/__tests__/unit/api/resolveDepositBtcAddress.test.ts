@@ -19,9 +19,35 @@ const post = vi.fn();
 function axiosFailure(status: number, message: string) {
   return Object.assign(new Error(message), {
     isAxiosError: true,
-    response: { status, data: { message } },
+    response: {
+      status,
+      data: { message },
+      headers: { 'content-type': 'application/json' },
+    },
   });
 }
+
+/**
+ * A refusal from an edge in front of the gateway. Over HTTP/2 there is no
+ * reason phrase, so browsers report no status text.
+ */
+function edgeRefusal(
+  status: number,
+  headers: Record<string, string>,
+  data: string,
+) {
+  return Object.assign(new Error(`Request failed with status code ${status}`), {
+    isAxiosError: true,
+    response: { status, statusText: '', data, headers },
+  });
+}
+
+const EDGE_REFUSALS: [string, number, Record<string, string>, string][] = [
+  ['an HTML 403', 403, { 'content-type': 'text/html' }, '<HTML>403</HTML>'],
+  ['an HTML 401', 401, { 'content-type': 'text/html' }, '<HTML>401</HTML>'],
+  ['a plain-text 403', 403, { 'content-type': 'text/plain' }, 'Forbidden'],
+  ['an empty 403', 403, {}, ''],
+];
 
 const params = {
   address: '0xC1A0000000000000000000000000000000000000',
@@ -125,6 +151,22 @@ describe('resolveDepositBtcAddress', () => {
       UnauthorizedWalletJwtError,
     );
   });
+
+  // Only the gateway's JSON is a verdict on the JWT. A block page from an edge
+  // in front of it never reached the gateway, and treating it as a refusal
+  // would sign the caller out.
+  it.each(EDGE_REFUSALS)(
+    'reports %s from the edge as a plain error',
+    async (_, status, headers, data) => {
+      post.mockRejectedValue(edgeRefusal(status, headers, data));
+
+      const error = await resolveDepositBtcAddress(params).catch(e => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(UnauthorizedWalletJwtError);
+      expect(error.message).toBe(`HTTP error ${status}`);
+    },
+  );
 
   it('answers a sanctioned destination the same way the v1 route does', async () => {
     post.mockRejectedValue(
