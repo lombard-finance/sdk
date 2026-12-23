@@ -16,7 +16,6 @@ import {
   type EarnWithdrawals,
   Env,
   fromSatoshi,
-  getApy,
   getDepositBtcAddress as sdkGetDepositBtcAddress,
   getDepositsByAddress,
   getDepositStatus,
@@ -25,6 +24,7 @@ import {
   getEarnPosition,
   getEarnTVL,
   getEarnWithdrawals,
+  getEstimatedApy,
   getExchangeRatio,
   getLBTCExchangeRate,
   getNetworkFeeSignature,
@@ -1114,32 +1114,28 @@ export const prepareEarnWithdrawal: ToolDefinition<
 
 export const getLbtcApy: ToolDefinition<
   Record<string, never>,
-  { baseApy: string; effectiveApy: string; description: string; error?: string }
+  { estimatedApy: string; description: string; error?: string }
 > = {
   name: "get_lbtc_apy",
   description:
-    "Get the current LBTC base staking APY (annual percentage yield). " +
-    "Returns both the base and effective APY for LBTC staking.",
+    "Get the current estimated LBTC staking APY (annual percentage yield).",
   parameters: LbtcApySchema as Record<string, unknown>,
   schema: LbtcApyZod,
   execute: async () => {
     try {
       const apy = await withTimeout(
-        getApy({ env: Env.prod }),
+        getEstimatedApy({ env: Env.prod }),
         10_000,
-        "getApy",
+        "getEstimatedApy",
       );
-      const basePercent = apy.baseApy.multipliedBy(100).toFixed(2);
-      const effectivePercent = apy.effectiveApy.multipliedBy(100).toFixed(2);
+      const percent = apy.estimatedApy.multipliedBy(100).toFixed(2);
       return {
-        baseApy: apy.baseApy.toString(),
-        effectiveApy: apy.effectiveApy.toString(),
-        description: `LBTC base staking APY: ${basePercent}%. Effective APY (with compounding/incentives): ${effectivePercent}%.`,
+        estimatedApy: apy.estimatedApy.toString(),
+        description: `Estimated LBTC staking APY: ${percent}%.`,
       };
     } catch (err) {
       return {
-        baseApy: "",
-        effectiveApy: "",
+        estimatedApy: "",
         description: "",
         error: err instanceof Error ? err.message : "Failed to fetch LBTC APY",
       };

@@ -41,7 +41,10 @@ export function StoryView(props: SignNetworkFeeProps) {
 
   return (
     <>
-      <p>This function gets the points earned by a user in the DeFi vault.</p>
+      <p>
+        Deprecated. The vault points API was retired, so this function throws
+        without making a request. It will be removed in the next major version.
+      </p>
 
       <Button
         onClick={refetch}

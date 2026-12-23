@@ -1,3 +1,11 @@
+# 0.6.0
+
+## Breaking changes
+
+- `get_lbtc_apy` (`getLbtcApy`) reads `getEstimatedApy`, because the `getApy` it wrapped is removed from `@lombard.finance/sdk`. The tool keeps its name and takes no parameters; its result is `{ estimatedApy, description }` instead of `{ baseApy, effectiveApy, description }`. The tool called `getApy` without an account, which returned the same figure for both fields, and that figure is what `estimatedApy` carries.
+
+---
+
 # 0.5.1
 
 ### Fixed

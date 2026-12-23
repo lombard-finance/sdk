@@ -4,7 +4,11 @@ import { Address } from 'viem';
 import { getApiConfig } from '../../../common/api-config';
 import { ChainId } from '../../../common/chains';
 import { IEnvParam } from '../../../common/parameters';
-import { UnauthorizedWalletJwtError } from '../../../utils/err';
+import {
+  getErrorMessage,
+  isApiJsonResponse,
+  UnauthorizedWalletJwtError,
+} from '../../../utils/err';
 import { resolveStrategy, StrategyId } from '../config';
 
 /**
@@ -82,9 +86,13 @@ const USER_STRATEGY_REQUEST_TIMEOUT_MS = 20_000;
 
 /**
  * Thin axios.get wrapper that injects the wallet JWT as
- * `Authorization: Bearer …` (the v2 API standard) and surfaces 401s as a
- * tagged `UnauthorizedWalletJwtError` so consumers can trigger a re-login
- * without inspecting raw axios error shapes.
+ * `Authorization: Bearer …` (the v2 API standard) and surfaces the API's own
+ * 401 as a tagged `UnauthorizedWalletJwtError` so consumers can trigger a
+ * re-login without inspecting raw axios error shapes.
+ *
+ * Every other request failure is a plain `Error` carrying the response's
+ * message. The axios error itself is not passed on: it holds the request
+ * config, and with it the JWT.
  */
 export async function userAuthorizedGet<T>(
   url: string,
@@ -100,10 +108,14 @@ export async function userAuthorizedGet<T>(
     });
     return data;
   } catch (err) {
-    if (err instanceof AxiosError && err.response?.status === 401) {
+    if (!(err instanceof AxiosError)) {
+      throw err;
+    }
+    // A 401 without the API's JSON is an edge block, not a refused JWT.
+    if (err.response?.status === 401 && isApiJsonResponse(err)) {
       throw new UnauthorizedWalletJwtError(url);
     }
-    throw err;
+    throw new Error(getErrorMessage(err));
   }
 }
 
