@@ -144,6 +144,7 @@ const PATCHED_FLOORS: Record<string, Record<number, string>> = {
   'fast-uri': { 3: '3.1.9' },
   glob: { 9: '14.0.2', 10: '14.0.2', 11: '14.0.2', 13: '14.0.2', 14: '14.0.2' },
   hono: { 4: '4.13.16' },
+  parse5: { 7: '8.1.1', 8: '8.1.1' },
   pbkdf2: { 3: '3.1.7' },
   qs: { 6: '6.16.1' },
   'react-router': { 7: '7.18.0' },
