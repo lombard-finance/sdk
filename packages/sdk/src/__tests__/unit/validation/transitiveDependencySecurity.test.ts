@@ -92,6 +92,28 @@ describe('patched transitive dependencies', () => {
     }
   });
 
+  it('locks only axios 1.22.0 or later', () => {
+    // Before 1.21.0 a polluted Object.prototype crashes the fetch adapter's
+    // signal cleanup; before 1.22.0 a slash-only baseURL lets an absolute
+    // request URL through. The packages take axios as a peer, so this covers
+    // the copy the tests and examples run.
+    const versions = lockedVersions('axios');
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) {
+      expect(atLeast(version, '1.22.0'), `axios@${version}`).toBe(true);
+    }
+  });
+
+  it('locks only es-toolkit 1.53.1 or later', () => {
+    // compat/template compiles its options into source before 1.53.1. It
+    // arrives through WalletConnect, which pins an exact version.
+    const versions = lockedVersions('es-toolkit');
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) {
+      expect(atLeast(version, '1.53.1'), `es-toolkit@${version}`).toBe(true);
+    }
+  });
+
   it('locks no ip-address older than 10.7.4', () => {
     // node-gyp 12 brought it in through socks; 13 no longer does, so an
     // empty list is fine here.
@@ -143,7 +165,7 @@ const PATCHED_FLOORS: Record<string, Record<number, string>> = {
   fflate: { 0: '0.8.3' },
   'fast-uri': { 3: '3.1.9' },
   glob: { 9: '14.0.2', 10: '14.0.2', 11: '14.0.2', 13: '14.0.2', 14: '14.0.2' },
-  hono: { 4: '4.13.16' },
+  hono: { 4: '4.13.27' },
   minimatch: { 11: '11.0.10' },
   parse5: { 7: '8.1.1', 8: '8.1.1' },
   pbkdf2: { 3: '3.1.7' },
