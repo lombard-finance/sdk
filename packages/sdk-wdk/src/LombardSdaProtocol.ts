@@ -3,13 +3,17 @@ import {
   type ChainId,
   Env,
   getApiConfig,
+  type IDepositBtcAddressMetadata,
+  type IResolvedDepositBtcAddress,
   isValidChain,
   requestWalletChallenge,
-  resolveDepositBtcAddress,
+  resolveDepositBtcAddressWithMetadata,
   SANCTIONED_ADDRESS,
   Token,
+  TOKEN_ADDRESSES,
   verifyWalletSignature,
 } from '@lombard.finance/sdk';
+import { type WalletChallengeResponse } from '@lombard.finance/sdk-common';
 import {
   type IWalletAccount,
   type IWalletAccountReadOnly,
@@ -38,6 +42,7 @@ import {
   getFullAccount,
   NATIVE_BTC,
   parseEnv,
+  toOutputScript,
 } from './common';
 
 export interface LombardSdaProtocolConfig {
@@ -69,6 +74,15 @@ const CATALOG_TIMEOUT_MS = 30_000;
 
 const FETCH_TIMEOUT_ERROR = 'TimeoutError';
 
+// Deposit addresses are P2WPKH outputs.
+const DEPOSIT_OUTPUT_SCRIPT = /^0x0014[0-9a-f]{40}$/i;
+
+// The plain-text sign-in message: when it was issued, the account, the nonce.
+// The API keeps the text as a versioned template, so a new version needs a
+// release of this package.
+const SIGN_IN_PAYLOAD =
+  /^I have read and accept the Terms of Service on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\. Account (0x[0-9a-fA-F]{40})\. Nonce: ([0-9a-f]+)$/;
+
 interface CatalogChain {
   chain_id: string;
   name: string;
@@ -84,6 +98,10 @@ interface CatalogAsset {
 interface DepositRoute {
   token: OutputToken;
   chainId: ChainId;
+  // The network and the contract as the API names them: on Avalanche the
+  // contract is the BTC.b adapter.
+  network: string;
+  assetAddress: string;
   tokenAddress: string;
 }
 
@@ -191,14 +209,34 @@ export class LombardSdaProtocol extends SdaProtocol {
       );
     }
 
-    const depositAddress = await this._resolveDepositAddress(
-      account,
-      address,
-      route,
-    );
+    const { address: depositAddress, metadata } =
+      await this._resolveDepositAddress(account, address, route);
 
     if (depositAddress === SANCTIONED_ADDRESS) {
       throw new ValueError('The destination address is sanctioned');
+    }
+
+    if (!isBoundTo(metadata, address, route)) {
+      throw new ProviderError(
+        'The API returned a deposit address for another destination',
+        { reason: ProviderErrorReason.INTERNAL_SERVER_ERROR },
+      );
+    }
+
+    const depositScript = await toOutputScript(depositAddress, this._env).catch(
+      (error: unknown) => {
+        throw new ProviderError(
+          `The API returned no Bitcoin address on ${sourceChain}`,
+          { reason: ProviderErrorReason.INTERNAL_SERVER_ERROR, cause: error },
+        );
+      },
+    );
+
+    if (!DEPOSIT_OUTPUT_SCRIPT.test(depositScript)) {
+      throw new ProviderError(
+        `The API returned no P2WPKH deposit address on ${sourceChain}`,
+        { reason: ProviderErrorReason.INTERNAL_SERVER_ERROR },
+      );
     }
 
     return [
@@ -219,10 +257,10 @@ export class LombardSdaProtocol extends SdaProtocol {
     account: IWalletAccount,
     address: string,
     route: DepositRoute,
-  ): Promise<string> {
+  ): Promise<IResolvedDepositBtcAddress> {
     const resolve = (walletJwt: string) =>
       callProvider(() =>
-        resolveDepositBtcAddress({
+        resolveDepositBtcAddressWithMetadata({
           address,
           chainId: route.chainId,
           token: route.token,
@@ -309,6 +347,8 @@ export class LombardSdaProtocol extends SdaProtocol {
       requestWalletChallenge({ address, chain, env: this._env }),
     );
 
+    assertSignInChallenge(challenge, address);
+
     const signature = await account.sign(challenge.payload);
 
     const result = await callProvider(() =>
@@ -380,7 +420,12 @@ export class LombardSdaProtocol extends SdaProtocol {
         return [];
       }
 
-      return [{ token, chainId, tokenAddress: asset.address }];
+      const tokenAddress =
+        findTokenAddress(token, chainId, this._env) ?? asset.address;
+
+      return [
+        { token, chainId, network, assetAddress: asset.address, tokenAddress },
+      ];
     });
   }
 
@@ -423,6 +468,57 @@ export class LombardSdaProtocol extends SdaProtocol {
       address: route.tokenAddress,
     };
   }
+}
+
+/**
+ * The account signs only the sign-in message for its own address: an EIP-191
+ * signature over any other text could be presented elsewhere as the
+ * account's. Expiry is left to the API, which refuses a late signature; read
+ * against this device's clock it would refuse every sign-in on a clock that
+ * runs ahead.
+ */
+function assertSignInChallenge(
+  challenge: WalletChallengeResponse,
+  address: string,
+): void {
+  const [, account, nonce] = SIGN_IN_PAYLOAD.exec(challenge.payload) ?? [];
+
+  if (
+    account?.toLowerCase() !== address.toLowerCase() ||
+    nonce !== challenge.nonce
+  ) {
+    throw new ProviderError(
+      'The API issued a sign-in message this protocol does not sign',
+      { reason: ProviderErrorReason.INTERNAL_SERVER_ERROR },
+    );
+  }
+}
+
+// A deposit to an address bound to another account, network or contract mints
+// there instead.
+function isBoundTo(
+  metadata: IDepositBtcAddressMetadata | undefined,
+  address: string,
+  route: DepositRoute,
+): boolean {
+  return (
+    metadata?.destinationChain === route.network &&
+    metadata.destinationAddress?.toLowerCase() === address.toLowerCase() &&
+    metadata.destinationAssetAddress?.toLowerCase() ===
+      route.assetAddress.toLowerCase()
+  );
+}
+
+// The catalog lists the adapter in place of BTC.b on Avalanche, so the SDK's
+// table, which holds both, gives the token where it has one.
+function findTokenAddress(
+  token: OutputToken,
+  chainId: ChainId,
+  env: Env,
+): string | undefined {
+  const entry = TOKEN_ADDRESSES[token]?.[env]?.[chainId];
+
+  return typeof entry === 'string' ? entry : entry?.token;
 }
 
 async function fetchList<T>(url: string, key: string): Promise<T[]> {

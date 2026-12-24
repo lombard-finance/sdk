@@ -8,13 +8,16 @@ import {
   getRedeemFee,
   getTokenAddressForChain,
   getUnstakesByAddress,
+  makePublicClient,
   PayoutTxStatus,
   redeemToken,
   type SignerAdapter,
   Token,
   TOKEN_ADDRESSES,
+  toSatoshiBigInt,
   type Unstake,
 } from '@lombard.finance/sdk';
+import { getOutputScript } from '@lombard.finance/sdk-common';
 import { type IWalletAccount, ProviderErrorReason } from '@tetherto/wdk-wallet';
 import {
   AccountRequiredError,
@@ -27,6 +30,13 @@ import {
   type SwidgeOptions,
   ValueError,
 } from '@tetherto/wdk-wallet/protocols';
+import {
+  encodeFunctionData,
+  erc20Abi,
+  getAddress,
+  type Hex,
+  parseAbi,
+} from 'viem';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -40,8 +50,16 @@ vi.mock('@lombard.finance/sdk', async (importOriginal) => ({
   getRedeemFee: vi.fn(),
   getMinRedeemAmount: vi.fn(),
   getUnstakesByAddress: vi.fn(),
+  makePublicClient: vi.fn(),
   redeemToken: vi.fn(),
 }));
+
+vi.mock('@lombard.finance/sdk-common', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@lombard.finance/sdk-common')>();
+
+  return { ...actual, getOutputScript: vi.fn(actual.getOutputScript) };
+});
 
 const ACCOUNT_ADDRESS = '0x00000000000000000000000000000000000000A1';
 const OTHER_ADDRESS = '0x00000000000000000000000000000000000000B2';
@@ -77,9 +95,19 @@ const P2TR_ADDRESS =
   'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr';
 const P2PKH_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 const P2SH_ADDRESS = '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy';
+// The output script of MAINNET_ADDRESS, and one that pays someone else.
+const MAINNET_SCRIPT = '0x0014751e76e8199196d454941c45d1b3a323f1433bd6';
+const OTHER_SCRIPT = `0x0014${'00'.repeat(20)}`;
 const TX_HASH = `0x${'ab'.repeat(32)}`;
 const PAYOUT_HASH = 'cd'.repeat(32);
-const CALLDATA = '0xcalldata';
+
+const REDEEM_ABI = parseAbi([
+  'function redeemForBtc(bytes scriptPubkey, uint256 amount)',
+  'function redeem(bytes scriptPubkey, uint256 amount)',
+]);
+// LBTC redeemed for BTC.b on the same chain.
+const NATIVE_REDEEM_ABI = parseAbi(['function redeem(uint256 amount)']);
+const RPC_URL = 'https://rpc.example.com';
 
 const FEE = 1_000n;
 const MINIMUM = 2_000n;
@@ -93,19 +121,59 @@ const RATE = '1.25';
 const PAYOUT = ((AMOUNT - FEE) * 5n) / 4n;
 const PROD_RATE = '1.006974113587719645';
 
+function redeemCalldata(
+  script: string,
+  amount: bigint,
+  functionName: 'redeemForBtc' | 'redeem' = 'redeemForBtc',
+): Hex {
+  return encodeFunctionData({
+    abi: REDEEM_ABI,
+    functionName,
+    args: [script as Hex, amount],
+  });
+}
+
 const SENT_TRANSACTION = {
   to: LBTC_ETHEREUM,
   value: 0n,
-  data: CALLDATA,
+  data: redeemCalldata(MAINNET_SCRIPT, AMOUNT),
   chainId: ChainId.ethereum,
 };
 
+interface Receipt {
+  to: string | null;
+  from: string;
+}
+
 type ChainTransaction = Awaited<
   ReturnType<IWalletAccount['getTransaction']>
-> & { receipt: { to: string | null; from: string } | null };
+> & { receipt: Receipt | null };
 
-let signRequest: Parameters<SignerAdapter['sign']>[0];
+type SignRequest = Parameters<SignerAdapter['sign']>[0];
+
+// Replaces fields of the transaction the mocked SDK builds.
+let signOverrides: Partial<SignRequest>;
 let chainTransaction: ChainTransaction | Error;
+// The input the RPC holds for the transaction.
+let chainInput: Hex | Error;
+
+// A mined call from the account to the token.
+function redeemReceipt(token = LBTC_ETHEREUM): Receipt {
+  return { to: token, from: ACCOUNT_ADDRESS };
+}
+
+function tokenAddress(
+  token: Token,
+  chainId: ChainId,
+  env: Env = Env.prod,
+): Hex {
+  const address =
+    token === Token.BTCb
+      ? TOKEN_ADDRESSES[Token.BTCb]?.[env]?.[chainId]
+      : getTokenAddressForChain(chainId, AddressKind.Token, env);
+
+  return address as Hex;
+}
 
 function toBigNumber(value: string) {
   return fromSatoshi(0).plus(value);
@@ -127,7 +195,7 @@ function minedTransaction(
     hash: TX_HASH,
     finality: 'confirmed',
     success: true,
-    receipt: { to: LBTC_ETHEREUM, from: ACCOUNT_ADDRESS },
+    receipt: redeemReceipt(),
     ...overrides,
   };
 }
@@ -197,11 +265,17 @@ function unstakeRecord(overrides: Partial<Unstake> = {}): Unstake {
 beforeEach(() => {
   vi.clearAllMocks();
   chainTransaction = minedTransaction();
-  signRequest = {
-    from: ACCOUNT_ADDRESS,
-    to: LBTC_ETHEREUM as `0x${string}`,
-    data: CALLDATA as `0x${string}`,
-  };
+  chainInput = SENT_TRANSACTION.data;
+  signOverrides = {};
+  vi.mocked(makePublicClient).mockReturnValue({
+    getTransaction: vi.fn(async () => {
+      if (chainInput instanceof Error) {
+        throw chainInput;
+      }
+
+      return { input: chainInput };
+    }),
+  } as unknown as ReturnType<typeof makePublicClient>);
   mockRate(RATE);
   vi.mocked(getRedeemFee).mockResolvedValue(fromSatoshi(FEE.toString()));
   vi.mocked(getMinRedeemAmount).mockResolvedValue(
@@ -213,7 +287,20 @@ beforeEach(() => {
       throw new Error('Expected the signer flow');
     }
 
-    return parameters.signer.sign(signRequest, async () => '0x');
+    // Encoded as the SDK does: the amount in base units, paid to the script.
+    const { btcAddress, amount, tokenIn, chainId, env } = parameters;
+    const script = await getOutputScript(btcAddress as string, env);
+    const request: SignRequest = {
+      from: ACCOUNT_ADDRESS,
+      to: tokenAddress(tokenIn, chainId as ChainId, env),
+      data: redeemCalldata(
+        script,
+        toSatoshiBigInt(toBigNumber(String(amount))),
+      ),
+      ...signOverrides,
+    };
+
+    return parameters.signer.sign(request, async () => '0x');
   });
 });
 
@@ -330,7 +417,8 @@ describe('LombardSwidgeProtocol', () => {
       expect(quote).toEqual({
         fromTokenAmount: AMOUNT,
         toTokenAmount: PAYOUT,
-        toTokenAmountMin: PAYOUT,
+        // The contract takes no minimum, so none is promised.
+        toTokenAmountMin: 0n,
         fees: [
           {
             type: 'protocol',
@@ -382,7 +470,6 @@ describe('LombardSwidgeProtocol', () => {
         expect(quote).toMatchObject({
           fromTokenAmount: AMOUNT,
           toTokenAmount: AMOUNT - FEE,
-          toTokenAmountMin: AMOUNT - FEE,
         });
         expect(quote.fees[0]).toMatchObject({
           type: 'protocol',
@@ -504,11 +591,7 @@ describe('LombardSwidgeProtocol', () => {
     });
 
     it('passes the gas price the SDK sets', async () => {
-      signRequest = {
-        ...signRequest,
-        maxFeePerGas: 7n,
-        maxPriorityFeePerGas: 1n,
-      };
+      signOverrides = { maxFeePerGas: 7n, maxPriorityFeePerGas: 1n };
       const account = createAccount();
 
       await createProtocol(account).quoteSwidge(unstakeOptions());
@@ -678,6 +761,85 @@ describe('LombardSwidgeProtocol', () => {
         createProtocol().quoteSwidge(unstakeOptions()),
       ).rejects.toThrow(ProviderError);
     });
+
+    it.each<[string, Partial<SignRequest>]>([
+      ['another contract', { to: OTHER_ADDRESS as Hex }],
+      ['a value', { value: 1n }],
+      // What a token read as 10 decimals instead of 8 would encode.
+      [
+        'another amount',
+        { data: redeemCalldata(MAINNET_SCRIPT, AMOUNT * 100n) },
+      ],
+      ['another recipient', { data: redeemCalldata(OTHER_SCRIPT, AMOUNT) }],
+      [
+        'another call',
+        {
+          data: encodeFunctionData({
+            abi: erc20Abi,
+            functionName: 'transfer',
+            args: [OTHER_ADDRESS.toLowerCase() as Hex, AMOUNT],
+          }),
+        },
+      ],
+      ['no call data', { data: undefined }],
+    ])('refuses to send an SDK transaction with %s', async (_, override) => {
+      signOverrides = override;
+      const account = createAccount();
+
+      await expect(
+        createProtocol(account).swidge(unstakeOptions()),
+      ).rejects.toMatchObject({
+        constructor: ProviderError,
+        reason: ProviderErrorReason.INTERNAL_SERVER_ERROR,
+      });
+      expect(account.sendTransaction).not.toHaveBeenCalled();
+    });
+
+    it('accepts the call older LBTC contracts take', async () => {
+      signOverrides = {
+        data: redeemCalldata(MAINNET_SCRIPT, AMOUNT, 'redeem'),
+      };
+
+      await expect(
+        createProtocol().quoteSwidge(unstakeOptions()),
+      ).resolves.toMatchObject({ toTokenAmount: PAYOUT });
+    });
+
+    it('accepts a call naming the token in another case', async () => {
+      // The table holds this address in lower case.
+      signOverrides = { to: getAddress(LBTC_ETHEREUM) };
+
+      await expect(
+        createProtocol().quoteSwidge(unstakeOptions()),
+      ).resolves.toMatchObject({ toTokenAmount: PAYOUT });
+    });
+
+    it('refuses an over-long recipient without parsing it', async () => {
+      await expect(
+        createProtocol().quoteSwidge(
+          unstakeOptions({ recipient: MAINNET_ADDRESS.padEnd(91, 'q') }),
+        ),
+      ).rejects.toThrow(ValueError);
+      expect(getOutputScript).not.toHaveBeenCalled();
+    });
+
+    it("keeps the parser's error as the cause", async () => {
+      const error = await createProtocol()
+        .quoteSwidge(unstakeOptions({ recipient: 'not an address' }))
+        .catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(ValueError);
+      expect((error as ValueError).cause).toBeInstanceOf(Error);
+    });
+
+    it('parses a recipient of 90 characters', async () => {
+      const recipient = MAINNET_ADDRESS.padEnd(90, 'q');
+
+      await expect(
+        createProtocol().quoteSwidge(unstakeOptions({ recipient })),
+      ).rejects.toThrow(ValueError);
+      expect(getOutputScript).toHaveBeenCalledWith(recipient, Env.prod);
+    });
   });
 
   describe('swidge', () => {
@@ -695,8 +857,8 @@ describe('LombardSwidgeProtocol', () => {
         ],
         fromTokenAmount: AMOUNT,
         toTokenAmount: PAYOUT,
-        toTokenAmountMin: PAYOUT,
       });
+      expect(result).not.toHaveProperty('toTokenAmountMin');
       expect(result.fees.map(({ type, amount }) => [type, amount])).toEqual([
         ['protocol', FEE],
         ['network', SENT_GAS],
@@ -710,7 +872,10 @@ describe('LombardSwidgeProtocol', () => {
         maxProtocolFeeBps: 100,
       }).swidge(unstakeOptions({ fromToken: BTCB_ETHEREUM }));
 
-      expect(account.sendTransaction).toHaveBeenCalledWith(SENT_TRANSACTION);
+      expect(account.sendTransaction).toHaveBeenCalledWith({
+        ...SENT_TRANSACTION,
+        to: BTCB_ETHEREUM,
+      });
       expect(result).toMatchObject({
         fromTokenAmount: AMOUNT,
         toTokenAmount: AMOUNT - FEE,
@@ -837,14 +1002,48 @@ describe('LombardSwidgeProtocol', () => {
       expect(account.getTransaction).not.toHaveBeenCalled();
     });
 
-    it('reports a sanctioned unstake as failed', async () => {
+    it('reports a paid redeem the API files as one to Bitcoin', async () => {
+      vi.mocked(getUnstakesByAddress).mockResolvedValueOnce([
+        unstakeRecord({
+          isNative: true,
+          toChainId: 'bitcoin',
+          payoutTxStatus: PayoutTxStatus.Completed,
+          payoutTxHash: PAYOUT_HASH,
+        }),
+      ]);
+
+      await expect(
+        createProtocol().getSwidgeStatus(TX_HASH),
+      ).resolves.toMatchObject({ status: 'completed' });
+    });
+
+    it('reads a listed redeem to BTC.b from the chain', async () => {
+      vi.mocked(getUnstakesByAddress).mockResolvedValueOnce([
+        unstakeRecord({
+          isNative: true,
+          toChainId: ChainId.ethereum,
+          payoutTxStatus: PayoutTxStatus.Completed,
+          payoutTxHash: PAYOUT_HASH,
+        }),
+      ]);
+      chainInput = encodeFunctionData({
+        abi: NATIVE_REDEEM_ABI,
+        args: [AMOUNT],
+      });
+
+      await expect(createProtocol().getSwidgeStatus(TX_HASH)).rejects.toThrow(
+        NoSuchElementError,
+      );
+    });
+
+    it('reports a sanctioned unstake held for review as pending', async () => {
       vi.mocked(getUnstakesByAddress).mockResolvedValueOnce([
         unstakeRecord({ sanctioned: true }),
       ]);
 
       await expect(
         createProtocol().getSwidgeStatus(TX_HASH),
-      ).resolves.toMatchObject({ status: 'failed' });
+      ).resolves.toMatchObject({ status: 'pending' });
     });
 
     it.each<[string, ChainTransaction, string]>([
@@ -860,9 +1059,7 @@ describe('LombardSwidgeProtocol', () => {
       ['mined and not indexed yet', minedTransaction(), 'pending'],
       [
         'a BTC.b redeem mined and not indexed yet',
-        minedTransaction({
-          receipt: { to: BTCB_ETHEREUM, from: ACCOUNT_ADDRESS },
-        }),
+        minedTransaction({ receipt: redeemReceipt(BTCB_ETHEREUM) }),
         'pending',
       ],
       ['reverted', minedTransaction({ success: false }), 'failed'],
@@ -886,10 +1083,10 @@ describe('LombardSwidgeProtocol', () => {
       },
     );
 
-    it.each<[string, ChainTransaction['receipt']]>([
-      ['to another contract', { to: OTHER_ADDRESS, from: ACCOUNT_ADDRESS }],
-      ['from another account', { to: LBTC_ETHEREUM, from: OTHER_ADDRESS }],
-      ['creating a contract', { to: null, from: ACCOUNT_ADDRESS }],
+    it.each<[string, Receipt]>([
+      ['to another contract', { ...redeemReceipt(), to: OTHER_ADDRESS }],
+      ['from another account', { ...redeemReceipt(), from: OTHER_ADDRESS }],
+      ['creating a contract', { ...redeemReceipt(), to: null }],
     ])(
       'refuses a mined transaction that is not an unstake: %s',
       async (_, receipt) => {
@@ -901,14 +1098,83 @@ describe('LombardSwidgeProtocol', () => {
       },
     );
 
-    it('refuses a reverted transaction that is not an unstake', async () => {
-      chainTransaction = minedTransaction({
-        success: false,
-        receipt: { to: OTHER_ADDRESS, from: ACCOUNT_ADDRESS },
+    it.each<[string, Hex]>([
+      [
+        'a transfer',
+        encodeFunctionData({
+          abi: erc20Abi,
+          functionName: 'transfer',
+          args: [OTHER_ADDRESS.toLowerCase() as Hex, AMOUNT],
+        }),
+      ],
+      [
+        'an approval',
+        encodeFunctionData({
+          abi: erc20Abi,
+          functionName: 'approve',
+          args: [OTHER_ADDRESS.toLowerCase() as Hex, AMOUNT],
+        }),
+      ],
+      [
+        'a redeem to BTC.b',
+        encodeFunctionData({ abi: NATIVE_REDEEM_ABI, args: [AMOUNT] }),
+      ],
+      ['no call data', '0x'],
+    ])(
+      'refuses a mined call to the token that is not an unstake: %s',
+      async (_, input) => {
+        chainInput = input;
+
+        await expect(createProtocol().getSwidgeStatus(TX_HASH)).rejects.toThrow(
+          NoSuchElementError,
+        );
+      },
+    );
+
+    it('reads a redeem the older LBTC contracts take as an unstake', async () => {
+      chainInput = redeemCalldata(MAINNET_SCRIPT, AMOUNT, 'redeem');
+
+      await expect(
+        createProtocol().getSwidgeStatus(TX_HASH),
+      ).resolves.toMatchObject({ status: 'pending' });
+    });
+
+    it.each<[string, Receipt]>([
+      ['a transfer', redeemReceipt()],
+      ['to another contract', { ...redeemReceipt(), to: OTHER_ADDRESS }],
+    ])(
+      'refuses a reverted transaction that is not an unstake: %s',
+      async (_, receipt) => {
+        chainTransaction = minedTransaction({ success: false, receipt });
+        chainInput = encodeFunctionData({
+          abi: erc20Abi,
+          functionName: 'transfer',
+          args: [OTHER_ADDRESS.toLowerCase() as Hex, AMOUNT],
+        });
+
+        await expect(createProtocol().getSwidgeStatus(TX_HASH)).rejects.toThrow(
+          NoSuchElementError,
+        );
+      },
+    );
+
+    it('reads the input through the configured RPC', async () => {
+      await createProtocol(createAccount(), {
+        rpcUrl: RPC_URL,
+      }).getSwidgeStatus(TX_HASH);
+
+      expect(makePublicClient).toHaveBeenCalledWith({
+        chainId: ChainId.ethereum,
+        env: Env.prod,
+        rpcUrl: RPC_URL,
       });
+    });
+
+    it('reports an RPC failure reading the input as a provider error', async () => {
+      chainInput = new Error('rate limited');
 
       await expect(createProtocol().getSwidgeStatus(TX_HASH)).rejects.toThrow(
-        NoSuchElementError,
+        ProviderError,
       );
     });
 

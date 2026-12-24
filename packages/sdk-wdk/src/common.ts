@@ -1,4 +1,5 @@
 import { Env } from '@lombard.finance/sdk';
+import { getOutputScript } from '@lombard.finance/sdk-common';
 import {
   type IWalletAccount,
   type IWalletAccountReadOnly,
@@ -22,8 +23,11 @@ export const BITCOIN_NAME = 'Bitcoin';
 const BITCOIN_CHAIN: Blockchain = 'bitcoin';
 const BITCOIN_SIGNET_CHAIN: Blockchain = 'bitcoin-signet';
 
-// dev and ibc are internal environments for backend work in progress.
 const SUPPORTED_ENVS: Env[] = [Env.prod, Env.stage, Env.testnet];
+
+// The longest Bitcoin address, a bech32 one, has 90 characters. Parsing takes
+// time that grows with the square of the input's length.
+const MAX_BITCOIN_ADDRESS_LENGTH = 90;
 
 const UNAUTHORIZED_JWT_ERROR = 'UnauthorizedWalletJwtError';
 
@@ -37,6 +41,24 @@ export function parseEnv(env: Env | undefined): Env {
 
 export function getBitcoinChain(env: Env): Blockchain {
   return env === Env.prod ? BITCOIN_CHAIN : BITCOIN_SIGNET_CHAIN;
+}
+
+/**
+ * The output script that pays `address` on the environment's Bitcoin network.
+ *
+ * @throws the parser's error if `address` is no address there.
+ */
+export async function toOutputScript(
+  address: string,
+  env: Env,
+): Promise<string> {
+  if (address.length > MAX_BITCOIN_ADDRESS_LENGTH) {
+    throw new Error(
+      `Longer than the longest Bitcoin address, ${MAX_BITCOIN_ADDRESS_LENGTH} characters`,
+    );
+  }
+
+  return getOutputScript(address, env);
 }
 
 export function getFullAccount(

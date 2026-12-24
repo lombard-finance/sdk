@@ -41,7 +41,8 @@
     "lbtc"
   ],
   "peerDependencies": {
-    "@tetherto/wdk-wallet": "^1.0.0-beta.28"
+    "@tetherto/wdk-wallet": "^1.0.0-beta.28",
+    "viem": "^2.21.0"
   },
   "dependencies": {
     "@lombard.finance/sdk": "workspace:*",

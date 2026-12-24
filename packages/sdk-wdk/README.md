@@ -32,7 +32,9 @@ const [deposit] = await lombard.createDepositAddress({
 // Send BTC to deposit.address. The address is reusable.
 ```
 
-`getSupportedRoutes()` lists every destination chain and output asset, read from the API's chain and asset catalogs.
+`getSupportedRoutes()` lists every destination chain and output asset, read from the API's chain and asset catalogs. The output asset's address comes from the SDK's token table where it lists the chain, so BTC.b on Avalanche is the token, not its adapter.
+
+The account signs only the plain-text sign-in message for its own address; any other message from the API is refused with `ProviderError`. The API keeps that text as a versioned template, so a new version of it needs a release of this package. Expiry is left to the API. A deposit address is refused the same way unless the API bound it to the account, the destination chain and the asset asked for, and it is a P2WPKH address on the environment's Bitcoin network.
 
 The catalogs and the wallet token from the sign-in are kept per protocol instance, so several addresses from one instance take one signature. `getSdaProtocol()` builds a new instance on every call: keep the one it returns.
 
@@ -87,11 +89,15 @@ const { status } = await redeem.getSwidgeStatus(id);
 
 The redeem fee is taken from the amount, and what is left has to reach the contract's minimum. BTC.b pays out one to one. LBTC pays out at the LBTC:BTC rate, read from the API when quoting: `toTokenAmount` is an estimate at that rate, rounded down, and an exact-out amount burns enough LBTC to reach it. The quote reports the redeem fee as a `protocol` fee in the redeemed token with `included: true`, next to the `network` fee in the chain's native token.
 
-Payouts go to P2WPKH, P2WSH and P2TR addresses only; the contract refuses the others.
+The contract takes no minimum payout: the fee and the rate in force when the redeem is mined decide it. A quote's `toTokenAmountMin` is therefore `0`, and `swidge` leaves it out. `minAmountOut` and `maxProtocolFeeBps` are checked against the figures read before sending, not by the contract.
+
+Before the account sends anything, the transaction the SDK built is decoded and checked against the redeem planned for the same options: the token contract, no value, a redeem call, the recipient's output script and the amount.
+
+Payouts go to P2WPKH, P2WSH and P2TR addresses only; the contract refuses the others. A recipient longer than 90 characters is refused without being parsed.
 
 A chain where redeems are switched off on the token's router still lists its tokens; the quote then fails with `ProviderError` from the SDK's simulation, before anything is sent.
 
-`swidge` returns the transaction hash as `id`. `getSwidgeStatus` reads the account's redeems from the API and returns `completed` with the Bitcoin payout transaction once it is sent. A sanctioned redeem, a reverted transaction and one replaced before it was mined are `failed`. A transaction still in the mempool, or mined and not listed yet, is `pending`. A hash the chain does not know, or a mined transaction that is not a call to LBTC or BTC.b from the account, throws `NoSuchElementError`.
+`swidge` returns the transaction hash as `id`. `getSwidgeStatus` reads the account's redeems from the API and returns `completed` with the Bitcoin payout transaction once it is sent. A reverted redeem and a transaction replaced before it was mined are `failed`. A listed redeem awaiting its payout is `pending`, a sanctioned one included: it is held for review and may still be paid out. A transaction still in the mempool, or mined and not listed yet, is `pending`. A hash the chain does not know, or a mined transaction other than the account's call to redeem the token for BTC, throws `NoSuchElementError`: the call is read from the transaction's input through the RPC below, so a transfer or a redeem to BTC.b is refused whether it succeeded or not. If that RPC has not seen a transaction the account's provider already has, the status throws `ProviderError` until it does; pass the account's own node as `rpcUrl` to avoid the gap.
 
 | Method                  | Status                                                      |
 | ----------------------- | ----------------------------------------------------------- |

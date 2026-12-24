@@ -9,14 +9,15 @@ import {
   getRedeemFee,
   getTokenAddressForChain,
   getUnstakesByAddress,
+  makePublicClient,
   PayoutTxStatus,
   redeemToken,
   type SignerAdapter,
   Token,
   TOKEN_ADDRESSES,
   toSatoshiBigInt,
+  type Unstake,
 } from '@lombard.finance/sdk';
-import { getOutputScript } from '@lombard.finance/sdk-common';
 import {
   type IWalletAccount,
   type IWalletAccountReadOnly,
@@ -41,6 +42,12 @@ import {
   type SwidgeTransaction,
   ValueError,
 } from '@tetherto/wdk-wallet/protocols';
+import {
+  decodeFunctionData,
+  type DecodeFunctionDataReturnType,
+  type Hex,
+  parseAbi,
+} from 'viem';
 
 import {
   BITCOIN_NAME,
@@ -50,6 +57,7 @@ import {
   getFullAccount,
   NATIVE_BTC,
   parseEnv,
+  toOutputScript,
 } from './common';
 
 export interface LombardSwidgeProtocolConfig extends SwidgeProtocolConfig {
@@ -71,9 +79,14 @@ interface EvmTransaction {
   maxPriorityFeePerGas?: bigint;
 }
 
+interface EvmRawReceipt {
+  to: string | null;
+  from: string;
+}
+
 // The EVM account adds the raw receipt to the common one.
 type EvmTransactionReceipt = TransactionReceipt & {
-  receipt: { to: string | null; from: string } | null;
+  receipt: EvmRawReceipt | null;
 };
 
 // The methods of a WDK EVM account this protocol uses beyond the common ones.
@@ -92,6 +105,8 @@ interface SourceToken {
 interface RedeemPlan {
   source: SourceToken;
   recipient: string;
+  /** The output script that pays the recipient. */
+  outputScript: string;
   /** Tokens burned, in base units. */
   fromTokenAmount: bigint;
   /** The redeem fee, in base units of the token burned. */
@@ -117,12 +132,26 @@ const DROPPED: TransactionReceipt['finality'] = 'dropped';
 
 const TX_HASH_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 
+// What the API's records name as the payout chain of a redeem to BTC.
+const BITCOIN_PAYOUT_CHAIN = 'bitcoin';
+
 // The contract pays out only to P2WPKH, P2WSH and P2TR outputs.
 const SEGWIT_OUTPUT_SCRIPT =
   /^0x(?:0014[0-9a-f]{40}|0020[0-9a-f]{64}|5120[0-9a-f]{64})$/i;
 
 // Returned to the SDK in place of a hash: the account sends the transaction.
 const UNSENT_HASH = '0x';
+
+// The calls that burn tokens for a payout to a script: the second is the
+// one LBTC contracts that predate `redeemForBtc` take.
+const REDEEM_ABI = parseAbi([
+  'function redeemForBtc(bytes scriptPubkey, uint256 amount)',
+  'function redeem(bytes scriptPubkey, uint256 amount)',
+]);
+
+// The contract takes no minimum payout: the rate and the fee in force when
+// the redeem is mined decide it.
+const NO_GUARANTEED_PAYOUT = 0n;
 
 const EXACT_IN = 'in';
 const EXACT_OUT = 'out';
@@ -193,6 +222,49 @@ function findSources(chainId: ChainId, env: Env): SourceToken[] {
   }
 
   return sources;
+}
+
+/** Whether the transaction burns the planned amount to pay the recipient. */
+function isRedeemOf(transaction: EvmTransaction, plan: RedeemPlan): boolean {
+  if (
+    transaction.to.toLowerCase() !== plan.source.address.toLowerCase() ||
+    transaction.value !== 0n
+  ) {
+    return false;
+  }
+
+  const call = decodeRedeem(transaction.data);
+
+  if (!call) {
+    return false;
+  }
+
+  const [script, amount] = call.args;
+
+  return (
+    script.toLowerCase() === plan.outputScript.toLowerCase() &&
+    amount === plan.fromTokenAmount
+  );
+}
+
+function decodeRedeem(
+  data: string,
+): DecodeFunctionDataReturnType<typeof REDEEM_ABI> | undefined {
+  try {
+    return decodeFunctionData({ abi: REDEEM_ABI, data: data as Hex });
+  } catch {
+    return undefined;
+  }
+}
+
+// The API files a redeem to BTC as an unstake with no payout chain, or as a
+// redeem to Bitcoin. A redeem to another chain is one to BTC.b.
+function paysOutInBtc({ toChainId }: Unstake): boolean {
+  return toChainId === undefined || toChainId === BITCOIN_PAYOUT_CHAIN;
+}
+
+function notARedeem(id: string, address: string): NoSuchElementError {
+  return new NoSuchElementError(`${id} is not a redeem to BTC by ${address}`);
 }
 
 /**
@@ -294,7 +366,7 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     return {
       fromTokenAmount: plan.fromTokenAmount,
       toTokenAmount: plan.toTokenAmount,
-      toTokenAmountMin: plan.toTokenAmount,
+      toTokenAmountMin: NO_GUARANTEED_PAYOUT,
       fees: this._getFees(plan, networkFee),
     };
   }
@@ -328,7 +400,6 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       transactions: [this._getSourceTransaction(hash)],
       fromTokenAmount: plan.fromTokenAmount,
       toTokenAmount: plan.toTokenAmount,
-      toTokenAmountMin: plan.toTokenAmount,
     };
   }
 
@@ -349,7 +420,9 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       getUnstakesByAddress({ address, env: this._env }),
     );
     const unstake = unstakes.find(
-      (candidate) => candidate.txHash.toLowerCase() === id.toLowerCase(),
+      (candidate) =>
+        paysOutInBtc(candidate) &&
+        candidate.txHash.toLowerCase() === id.toLowerCase(),
     );
 
     if (unstake?.payoutTxStatus === PayoutTxStatus.Completed) {
@@ -366,11 +439,8 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       return { status: 'completed', transactions };
     }
 
-    // A sanctioned redeem is held: its payout is never sent.
-    if (unstake?.sanctioned) {
-      return { status: 'failed', transactions: [source] };
-    }
-
+    // Awaiting its payout, or held for review when sanctioned, which can
+    // still end in a payout.
     if (unstake) {
       return { status: 'pending', transactions: [source] };
     }
@@ -380,11 +450,13 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     const transaction = await account.getTransaction(id);
     const { receipt } = transaction;
 
-    // Only a mined transaction says where it went and who sent it.
-    if (receipt && !this._isRedeemBy(receipt, address)) {
-      throw new NoSuchElementError(
-        `${id} is not a redeem to BTC by ${address}`,
-      );
+    // Only a mined transaction says where it went and who sent it. A
+    // transfer, an approval and a redeem to BTC.b call the token too.
+    if (
+      receipt &&
+      !(this._isCallBy(receipt, address) && (await this._callsRedeem(id)))
+    ) {
+      throw notARedeem(id, address);
     }
 
     if (transaction.finality === DROPPED || transaction.success === false) {
@@ -415,7 +487,9 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       options.minAmountOut === undefined
         ? undefined
         : toBaseUnits(options.minAmountOut, 'minAmountOut');
-    const recipient = await this._parseRecipient(options.recipient);
+    const { recipient, outputScript } = await this._parseRecipient(
+      options.recipient,
+    );
 
     const { fee, minimum, rate } = await this._readRedeemTerms(source.token);
 
@@ -441,24 +515,32 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       );
     }
 
-    return { source, recipient, fromTokenAmount, toTokenAmount, fee };
+    return {
+      source,
+      recipient,
+      outputScript,
+      fromTokenAmount,
+      toTokenAmount,
+      fee,
+    };
   }
 
-  private async _parseRecipient(recipient?: string): Promise<string> {
+  private async _parseRecipient(
+    recipient?: string,
+  ): Promise<{ recipient: string; outputScript: string }> {
     if (!recipient) {
       throw new ValueError('A Bitcoin recipient address is required');
     }
 
-    let outputScript: string;
-
-    try {
-      outputScript = await getOutputScript(recipient, this._env);
-    } catch (error) {
-      throw new ValueError(
-        `Not a Bitcoin address for ${getBitcoinChain(this._env)}: ${recipient}`,
-        { cause: error },
-      );
-    }
+    // An over-long input is not echoed back.
+    const outputScript = await toOutputScript(recipient, this._env).catch(
+      (error: unknown) => {
+        throw new ValueError(
+          `The recipient is not a Bitcoin address on ${getBitcoinChain(this._env)}`,
+          { cause: error },
+        );
+      },
+    );
 
     if (!SEGWIT_OUTPUT_SCRIPT.test(outputScript)) {
       throw new ValueError(
@@ -466,7 +548,7 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
       );
     }
 
-    return recipient;
+    return { recipient, outputScript };
   }
 
   private async _readRedeemTerms(token: RedeemableToken): Promise<{
@@ -555,6 +637,14 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
         throw new Error('The SDK built no redeem transaction');
       }
 
+      // The SDK scales the amount by the decimals it reads over RPC, so the
+      // call is checked against the plan before the account sends it.
+      if (!isRedeemOf(built.transaction, plan)) {
+        throw new Error(
+          'The SDK built a transaction other than the planned redeem',
+        );
+      }
+
       return built.transaction;
     });
   }
@@ -629,15 +719,23 @@ export class LombardSwidgeProtocol extends SwidgeProtocol {
     );
   }
 
-  private _isRedeemBy(
-    receipt: { to: string | null; from: string },
-    address: string,
-  ): boolean {
+  private _isCallBy(receipt: EvmRawReceipt, address: string): boolean {
     return (
       receipt.to !== null &&
       this._findSource(receipt.to) !== undefined &&
       receipt.from.toLowerCase() === address.toLowerCase()
     );
+  }
+
+  // The account's receipt has no input, so it is read from the RPC.
+  private async _callsRedeem(hash: string): Promise<boolean> {
+    const { input } = await callProvider(() =>
+      makePublicClient(this._getReadParameters()).getTransaction({
+        hash: hash as Hex,
+      }),
+    );
+
+    return decodeRedeem(input) !== undefined;
   }
 
   private _getSupportedToken(source: SourceToken): SwidgeSupportedToken {

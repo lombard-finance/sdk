@@ -1,11 +1,19 @@
 import {
   Env,
+  type IDepositBtcAddressMetadata,
+  type IResolveDepositBtcAddressParams,
   requestWalletChallenge,
-  resolveDepositBtcAddress,
+  resolveDepositBtcAddressWithMetadata,
   SANCTIONED_ADDRESS,
+  Token,
+  TOKEN_ADDRESSES,
   verifyWalletSignature,
 } from '@lombard.finance/sdk';
 import { UnauthorizedWalletJwtError } from '@lombard.finance/sdk/strategies';
+import {
+  getOutputScript,
+  type WalletChallengeResponse,
+} from '@lombard.finance/sdk-common';
 import { type IWalletAccount, ProviderErrorReason } from '@tetherto/wdk-wallet';
 import {
   AccountRequiredError,
@@ -22,24 +30,56 @@ vi.mock('@lombard.finance/sdk', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@lombard.finance/sdk')>()),
   requestWalletChallenge: vi.fn(),
   verifyWalletSignature: vi.fn(),
-  resolveDepositBtcAddress: vi.fn(),
+  resolveDepositBtcAddressWithMetadata: vi.fn(),
 }));
+
+vi.mock('@lombard.finance/sdk-common', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@lombard.finance/sdk-common')>();
+
+  return { ...actual, getOutputScript: vi.fn(actual.getOutputScript) };
+});
 
 const ACCOUNT_ADDRESS = '0x00000000000000000000000000000000000000A1';
 const OTHER_ADDRESS = '0x00000000000000000000000000000000000000B2';
 const ETHEREUM = 1;
 const SEPOLIA = 11155111;
 const BASE_SEPOLIA = 84532;
+const AVALANCHE = 43114;
 const AVALANCHE_FUJI = 43113;
 const SIGNET = 'bitcoin-signet';
-const PAYLOAD = 'Sign in to Lombard';
+const NONCE = 'a9943692abb0162f434b8c54b2c45b25';
 const SIGNATURE = '0xsignature';
 const JWT = 'wallet.jwt';
-const DEPOSIT_ADDRESS = 'tb1qdeposit';
-const LBTC_SEPOLIA = '0x00000000000000000000000000000000000000c1';
-const BTCB_SEPOLIA = '0x00000000000000000000000000000000000000c2';
-const LBTC_BASE_SEPOLIA = '0x00000000000000000000000000000000000000c3';
-const LBTC_ETHEREUM = '0x00000000000000000000000000000000000000c4';
+// BIP-173 test vectors.
+const DEPOSIT_ADDRESS = 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx';
+const MAINNET_P2WPKH = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+const SIGNET_P2WSH =
+  'tb1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3q0sl5k7';
+const LBTC_SEPOLIA = TOKEN_ADDRESSES[Token.LBTC]?.[Env.stage]?.[
+  SEPOLIA
+] as string;
+const BTCB_SEPOLIA = TOKEN_ADDRESSES[Token.BTCb]?.[Env.stage]?.[
+  SEPOLIA
+] as string;
+const LBTC_BASE_SEPOLIA = TOKEN_ADDRESSES[Token.LBTC]?.[Env.stage]?.[
+  BASE_SEPOLIA
+] as string;
+const LBTC_ETHEREUM = TOKEN_ADDRESSES[Token.LBTC]?.[Env.prod]?.[
+  ETHEREUM
+] as string;
+const BTCB_AVALANCHE = TOKEN_ADDRESSES[Token.BTCb]?.[Env.prod]?.[AVALANCHE] as {
+  token: string;
+  adapter: string;
+};
+const CATALOG_ADDRESS = '0x00000000000000000000000000000000000000c1';
+const FUTURE = '2030-01-01T00:00:00Z';
+
+function signInPayload(account: string, nonce = NONCE): string {
+  return `I have read and accept the Terms of Service on 2026-12-24T10:25:28Z. Account ${account.toLowerCase()}. Nonce: ${nonce}`;
+}
+
+const PAYLOAD = signInPayload(ACCOUNT_ADDRESS);
 
 interface Catalog {
   chains: { chain_id: string; name: string; ecosystem: string }[];
@@ -92,6 +132,49 @@ function createProtocol(account: IWalletAccount | undefined = createAccount()) {
   return new LombardSdaProtocol(account, { env: Env.stage });
 }
 
+function challengeFor(address: string): WalletChallengeResponse {
+  return { nonce: NONCE, payload: signInPayload(address), expiresAt: FUTURE };
+}
+
+const ASSET_TYPE_BY_TOKEN: Record<string, string> = {
+  [Token.LBTC]: 'lbtc',
+  [Token.BTCb]: 'btcb',
+};
+
+const NETWORK_BY_CHAIN: Record<number, string> = {
+  [ETHEREUM]: 'ethereum',
+  [SEPOLIA]: 'ethereum_sepolia',
+  [BASE_SEPOLIA]: 'base_sepolia',
+  [AVALANCHE]: 'avalanche',
+};
+
+// What the gateway binds a deposit address to: the account, network and
+// contract asked for.
+function boundTo({
+  address,
+  chainId,
+  token = Token.LBTC,
+}: IResolveDepositBtcAddressParams): IDepositBtcAddressMetadata {
+  const network = NETWORK_BY_CHAIN[Number(chainId)];
+  const asset = catalog.assets.find(
+    (candidate) =>
+      candidate.asset_type === ASSET_TYPE_BY_TOKEN[token] &&
+      candidate.chain === network,
+  );
+
+  return {
+    destinationChain: network,
+    destinationAddress: address.toLowerCase(),
+    destinationAssetAddress: asset?.address.toLowerCase(),
+  };
+}
+
+function resolvesTo(address: string) {
+  vi.mocked(resolveDepositBtcAddressWithMetadata).mockImplementation(
+    async (parameters) => ({ address, metadata: boundTo(parameters) }),
+  );
+}
+
 function jwtRefusal() {
   return new UnauthorizedWalletJwtError('v2/addresses/deposit');
 }
@@ -105,17 +188,15 @@ describe('LombardSdaProtocol', () => {
     vi.clearAllMocks();
     catalog = STAGE_CATALOG;
     vi.stubGlobal('fetch', fetchMock);
-    vi.mocked(requestWalletChallenge).mockResolvedValue({
-      nonce: 'nonce',
-      payload: PAYLOAD,
-      expiresAt: '2030-01-01T00:00:00Z',
-    });
+    vi.mocked(requestWalletChallenge).mockImplementation(async ({ address }) =>
+      challengeFor(address),
+    );
     vi.mocked(verifyWalletSignature).mockResolvedValue({
       kind: 'complete',
       jwt: JWT,
-      expiresAt: '2030-01-01T00:00:00Z',
+      expiresAt: FUTURE,
     });
-    vi.mocked(resolveDepositBtcAddress).mockResolvedValue(DEPOSIT_ADDRESS);
+    resolvesTo(DEPOSIT_ADDRESS);
   });
 
   afterEach(() => {
@@ -183,6 +264,66 @@ describe('LombardSdaProtocol', () => {
       );
       expect(routes).toMatchObject([
         { sourceChains: ['bitcoin'], destinationChain: ETHEREUM },
+      ]);
+    });
+
+    it("names the token from the SDK's table over the catalog", async () => {
+      catalog = {
+        ...STAGE_CATALOG,
+        assets: [
+          {
+            asset_type: 'lbtc',
+            chain: 'ethereum_sepolia',
+            address: CATALOG_ADDRESS,
+          },
+        ],
+      };
+
+      const [route] = await createProtocol().getSupportedRoutes();
+
+      expect(route.outputAsset?.address).toBe(LBTC_SEPOLIA);
+    });
+
+    it('names BTC.b on Avalanche by its token, not its adapter', async () => {
+      catalog = {
+        chains: [
+          { chain_id: String(AVALANCHE), name: 'avalanche', ecosystem: 'evm' },
+        ],
+        assets: [
+          {
+            asset_type: 'btcb',
+            chain: 'avalanche',
+            address: BTCB_AVALANCHE.adapter,
+          },
+        ],
+      };
+
+      const [route] = await new LombardSdaProtocol(
+        createAccount(),
+      ).getSupportedRoutes();
+
+      expect(route.outputAsset?.address).toBe(BTCB_AVALANCHE.token);
+    });
+
+    it('takes the catalog address where the table has none', async () => {
+      catalog = {
+        ...STAGE_CATALOG,
+        assets: [
+          {
+            asset_type: 'btcb',
+            chain: 'base_sepolia',
+            address: CATALOG_ADDRESS,
+          },
+        ],
+      };
+
+      const routes = await createProtocol().getSupportedRoutes();
+
+      expect(routes).toMatchObject([
+        {
+          destinationChain: BASE_SEPOLIA,
+          outputAsset: { symbol: 'BTC.b', address: CATALOG_ADDRESS },
+        },
       ]);
     });
 
@@ -289,7 +430,7 @@ describe('LombardSdaProtocol', () => {
           chain: 'ethereum_sepolia',
         }),
       );
-      expect(resolveDepositBtcAddress).toHaveBeenCalledWith(
+      expect(resolveDepositBtcAddressWithMetadata).toHaveBeenCalledWith(
         expect.objectContaining({
           address: ACCOUNT_ADDRESS,
           chainId: SEPOLIA,
@@ -314,7 +455,7 @@ describe('LombardSdaProtocol', () => {
         destinationChain: SEPOLIA,
       });
 
-      expect(resolveDepositBtcAddress).toHaveBeenCalledWith(
+      expect(resolveDepositBtcAddressWithMetadata).toHaveBeenCalledWith(
         expect.objectContaining({ token: 'LBTC' }),
       );
     });
@@ -326,7 +467,7 @@ describe('LombardSdaProtocol', () => {
         destinationAddress: ACCOUNT_ADDRESS.toLowerCase(),
       });
 
-      expect(resolveDepositBtcAddress).toHaveBeenCalledTimes(1);
+      expect(resolveDepositBtcAddressWithMetadata).toHaveBeenCalledTimes(1);
     });
 
     it('refuses a destination other than the account', async () => {
@@ -367,7 +508,9 @@ describe('LombardSdaProtocol', () => {
     });
 
     it('refuses a sanctioned destination', async () => {
-      vi.mocked(resolveDepositBtcAddress).mockResolvedValue(SANCTIONED_ADDRESS);
+      vi.mocked(resolveDepositBtcAddressWithMetadata).mockResolvedValue({
+        address: SANCTIONED_ADDRESS,
+      });
 
       await expect(
         createProtocol().createDepositAddress({
@@ -375,6 +518,160 @@ describe('LombardSdaProtocol', () => {
           destinationChain: SEPOLIA,
         }),
       ).rejects.toThrow(ValueError);
+    });
+
+    it.each<[string, string]>([
+      ['a mainnet address on signet', MAINNET_P2WPKH],
+      ['a P2WSH address', SIGNET_P2WSH],
+      ['text', 'not an address'],
+    ])('refuses %s as the deposit address', async (_, address) => {
+      resolvesTo(address);
+
+      await expect(
+        createProtocol().createDepositAddress({
+          sourceChains: [SIGNET],
+          destinationChain: SEPOLIA,
+        }),
+      ).rejects.toMatchObject({
+        constructor: ProviderError,
+        reason: ProviderErrorReason.INTERNAL_SERVER_ERROR,
+      });
+    });
+
+    it.each<[string, Partial<IDepositBtcAddressMetadata> | undefined]>([
+      ['another account', { destinationAddress: OTHER_ADDRESS.toLowerCase() }],
+      ['another network', { destinationChain: 'base_sepolia' }],
+      ['another contract', { destinationAssetAddress: CATALOG_ADDRESS }],
+      ['nothing the answer names', undefined],
+    ])('refuses a deposit address bound to %s', async (_, override) => {
+      vi.mocked(resolveDepositBtcAddressWithMetadata).mockImplementationOnce(
+        async (parameters) => ({
+          address: DEPOSIT_ADDRESS,
+          metadata: override && { ...boundTo(parameters), ...override },
+        }),
+      );
+
+      await expect(
+        createProtocol().createDepositAddress({
+          sourceChains: [SIGNET],
+          destinationChain: SEPOLIA,
+        }),
+      ).rejects.toMatchObject({
+        constructor: ProviderError,
+        reason: ProviderErrorReason.INTERNAL_SERVER_ERROR,
+      });
+    });
+
+    it('accepts BTC.b on Avalanche bound to the adapter the API names', async () => {
+      catalog = {
+        chains: [
+          { chain_id: String(AVALANCHE), name: 'avalanche', ecosystem: 'evm' },
+        ],
+        assets: [
+          {
+            asset_type: 'btcb',
+            chain: 'avalanche',
+            address: BTCB_AVALANCHE.adapter,
+          },
+        ],
+      };
+      resolvesTo(MAINNET_P2WPKH);
+
+      const [deposit] = await new LombardSdaProtocol(
+        createAccount(),
+      ).createDepositAddress({
+        sourceChains: ['bitcoin'],
+        destinationChain: AVALANCHE,
+        outputAsset: 'BTC.b',
+      });
+
+      expect(deposit).toMatchObject({
+        address: MAINNET_P2WPKH,
+        outputAsset: { address: BTCB_AVALANCHE.token },
+      });
+    });
+
+    it("keeps the parser's error as the cause", async () => {
+      resolvesTo('not an address');
+
+      await expect(
+        createProtocol().createDepositAddress({
+          sourceChains: [SIGNET],
+          destinationChain: SEPOLIA,
+        }),
+      ).rejects.toMatchObject({
+        constructor: ProviderError,
+        cause: expect.any(Error),
+      });
+    });
+
+    it('refuses an over-long deposit address without parsing it', async () => {
+      resolvesTo(DEPOSIT_ADDRESS.padEnd(91, 'q'));
+
+      await expect(
+        createProtocol().createDepositAddress({
+          sourceChains: [SIGNET],
+          destinationChain: SEPOLIA,
+        }),
+      ).rejects.toThrow(ProviderError);
+      expect(getOutputScript).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, Partial<WalletChallengeResponse>]>([
+      ['another text', { payload: 'Sign in to Lombard' }],
+      [
+        'a message for another account',
+        { payload: signInPayload(OTHER_ADDRESS) },
+      ],
+      [
+        'a message with another nonce',
+        { payload: signInPayload(ACCOUNT_ADDRESS, 'ff'.repeat(16)) },
+      ],
+      ['text before the message', { payload: `Approve this.\n${PAYLOAD}` }],
+      ['text after the message', { payload: `${PAYLOAD}\nand more` }],
+      [
+        'a nonce that is not hex',
+        {
+          nonce: 'Approve',
+          payload: signInPayload(ACCOUNT_ADDRESS, 'Approve'),
+        },
+      ],
+      [
+        'a message issued at no time',
+        { payload: PAYLOAD.replace('2026-12-24T10:25:28Z', 'once') },
+      ],
+    ])('does not sign %s', async (_, override) => {
+      const account = createAccount();
+      vi.mocked(requestWalletChallenge).mockResolvedValueOnce({
+        ...challengeFor(ACCOUNT_ADDRESS),
+        ...override,
+      });
+
+      await expect(
+        createProtocol(account).createDepositAddress({
+          sourceChains: [SIGNET],
+          destinationChain: SEPOLIA,
+        }),
+      ).rejects.toMatchObject({
+        constructor: ProviderError,
+        reason: ProviderErrorReason.INTERNAL_SERVER_ERROR,
+      });
+      expect(account.sign).not.toHaveBeenCalled();
+    });
+
+    it('leaves the expiry to the API', async () => {
+      const account = createAccount();
+      vi.mocked(requestWalletChallenge).mockResolvedValueOnce({
+        ...challengeFor(ACCOUNT_ADDRESS),
+        expiresAt: '2020-01-01T00:00:00Z',
+      });
+
+      await createProtocol(account).createDepositAddress({
+        sourceChains: [SIGNET],
+        destinationChain: SEPOLIA,
+      });
+
+      expect(account.sign).toHaveBeenCalledWith(PAYLOAD);
     });
 
     it('refuses a smart-contract account until it can be polled', async () => {
@@ -389,7 +686,7 @@ describe('LombardSdaProtocol', () => {
           destinationChain: SEPOLIA,
         }),
       ).rejects.toThrow(AccountRequiredError);
-      expect(resolveDepositBtcAddress).not.toHaveBeenCalled();
+      expect(resolveDepositBtcAddressWithMetadata).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -426,7 +723,7 @@ describe('LombardSdaProtocol', () => {
 
       expect(requestWalletChallenge).toHaveBeenCalledTimes(1);
       expect(account.sign).toHaveBeenCalledTimes(1);
-      expect(resolveDepositBtcAddress).toHaveBeenCalledTimes(2);
+      expect(resolveDepositBtcAddressWithMetadata).toHaveBeenCalledTimes(2);
     });
 
     it('signs in again after a failed sign-in', async () => {
@@ -443,7 +740,7 @@ describe('LombardSdaProtocol', () => {
       await protocol.createDepositAddress(options);
 
       expect(account.sign).toHaveBeenCalledTimes(2);
-      expect(resolveDepositBtcAddress).toHaveBeenCalledTimes(1);
+      expect(resolveDepositBtcAddressWithMetadata).toHaveBeenCalledTimes(1);
     });
 
     it('signs in once for several addresses', async () => {
@@ -461,7 +758,7 @@ describe('LombardSdaProtocol', () => {
       });
 
       expect(account.sign).toHaveBeenCalledTimes(1);
-      expect(resolveDepositBtcAddress).toHaveBeenCalledTimes(2);
+      expect(resolveDepositBtcAddressWithMetadata).toHaveBeenCalledTimes(2);
     });
 
     it('signs in again when the saved token is refused', async () => {
@@ -470,13 +767,15 @@ describe('LombardSdaProtocol', () => {
       const options = { sourceChains: [SIGNET], destinationChain: SEPOLIA };
 
       await protocol.createDepositAddress(options);
-      vi.mocked(resolveDepositBtcAddress).mockRejectedValueOnce(jwtRefusal());
+      vi.mocked(resolveDepositBtcAddressWithMetadata).mockRejectedValueOnce(
+        jwtRefusal(),
+      );
 
       const [deposit] = await protocol.createDepositAddress(options);
 
       expect(deposit.address).toBe(DEPOSIT_ADDRESS);
       expect(account.sign).toHaveBeenCalledTimes(2);
-      expect(resolveDepositBtcAddress).toHaveBeenCalledTimes(3);
+      expect(resolveDepositBtcAddressWithMetadata).toHaveBeenCalledTimes(3);
     });
 
     it('replaces a refused saved token once for concurrent calls', async () => {
@@ -485,7 +784,7 @@ describe('LombardSdaProtocol', () => {
       const options = { sourceChains: [SIGNET], destinationChain: SEPOLIA };
 
       await protocol.createDepositAddress(options);
-      vi.mocked(resolveDepositBtcAddress)
+      vi.mocked(resolveDepositBtcAddressWithMetadata)
         .mockRejectedValueOnce(jwtRefusal())
         .mockRejectedValueOnce(jwtRefusal())
         .mockRejectedValueOnce(jwtRefusal());
@@ -501,7 +800,7 @@ describe('LombardSdaProtocol', () => {
       const account = createAccount();
       const protocol = createProtocol(account);
       const options = { sourceChains: [SIGNET], destinationChain: SEPOLIA };
-      vi.mocked(resolveDepositBtcAddress)
+      vi.mocked(resolveDepositBtcAddressWithMetadata)
         .mockRejectedValueOnce(jwtRefusal())
         .mockRejectedValueOnce(jwtRefusal());
 
@@ -522,7 +821,9 @@ describe('LombardSdaProtocol', () => {
 
     it('does not retry a freshly issued token', async () => {
       const account = createAccount();
-      vi.mocked(resolveDepositBtcAddress).mockRejectedValueOnce(jwtRefusal());
+      vi.mocked(resolveDepositBtcAddressWithMetadata).mockRejectedValueOnce(
+        jwtRefusal(),
+      );
 
       await expect(
         createProtocol(account).createDepositAddress({
