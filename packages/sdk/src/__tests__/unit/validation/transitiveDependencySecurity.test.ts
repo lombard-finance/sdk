@@ -165,7 +165,7 @@ const PATCHED_FLOORS: Record<string, Record<number, string>> = {
   fflate: { 0: '0.8.3' },
   'fast-uri': { 3: '3.1.9' },
   glob: { 9: '14.0.2', 10: '14.0.2', 11: '14.0.2', 13: '14.0.2', 14: '14.0.2' },
-  hono: { 4: '4.13.26' },
+  hono: { 4: '4.13.27' },
   minimatch: { 11: '11.0.10' },
   parse5: { 7: '8.1.1', 8: '8.1.1' },
   pbkdf2: { 3: '3.1.7' },
