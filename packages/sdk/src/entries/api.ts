@@ -63,8 +63,11 @@ export {
 export {
   canResolveDepositBtcAddressWithJwt,
   getDepositAssetTypeById,
+  type IDepositBtcAddressMetadata,
+  type IResolvedDepositBtcAddress,
   type IResolveDepositBtcAddressParams,
   resolveDepositBtcAddress,
+  resolveDepositBtcAddressWithMetadata,
 } from '../api-functions/resolveDepositBtcAddress/resolveDepositBtcAddress';
 export {
   type ISetReferralParams,

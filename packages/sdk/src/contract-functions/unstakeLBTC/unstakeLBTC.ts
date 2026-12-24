@@ -177,6 +177,7 @@ export async function redeemToken(params: RedeemTokenParams): Promise<Hex> {
     chainId,
     env,
     AddressKind.Token, // get the token contract, not adapter
+    rpcUrl,
   );
   const IN = await retrieveTokenProperties(publicClient, tokenInContractInfo);
   if (!IN) {
@@ -219,6 +220,7 @@ export async function redeemToken(params: RedeemTokenParams): Promise<Hex> {
         chainId,
         env,
         AddressKind.Adapter,
+        rpcUrl,
       );
       const assetRouterContractAddress = (await publicClient.readContract({
         address: adapter.address,
