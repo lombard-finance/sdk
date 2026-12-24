@@ -47,6 +47,7 @@ export async function getMintingFee({
     chainId,
     environment,
     AddressKind.Adapter,
+    rpcUrl,
   );
   const tokenContractAbi = tokenContract.abi;
 
@@ -98,6 +99,7 @@ export async function getRedeemFee({
     chainId,
     environment,
     AddressKind.Adapter,
+    rpcUrl,
   );
 
   let rawFeeValue = 0n;
@@ -161,6 +163,7 @@ export async function getMinRedeemAmount({
     chainId,
     environment,
     AddressKind.Adapter,
+    rpcUrl,
   );
 
   let value = 0n;

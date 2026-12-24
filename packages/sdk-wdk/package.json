@@ -1,0 +1,59 @@
+{
+  "name": "@lombard.finance/sdk-wdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lombard protocols for the Wallet Development Kit: mint LBTC and BTC.b from native BTC, and redeem them to BTC",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "license": "MIT",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">= 18.0.0"
+  },
+  "scripts": {
+    "types": "tsc --noEmit",
+    "build": "yarn types && vite build && tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist",
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx --max-warnings=0",
+    "test": "vitest run",
+    "prototype": "node scripts/prototype.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lombard-finance/sdk.git",
+    "directory": "packages/sdk-wdk"
+  },
+  "homepage": "https://docs.lombard.finance",
+  "keywords": [
+    "lombard",
+    "wdk",
+    "sda",
+    "swidge",
+    "bitcoin",
+    "lbtc"
+  ],
+  "peerDependencies": {
+    "@tetherto/wdk-wallet": "^1.0.0-beta.28",
+    "viem": "^2.21.0"
+  },
+  "dependencies": {
+    "@lombard.finance/sdk": "workspace:*",
+    "@lombard.finance/sdk-common": "workspace:*"
+  },
+  "devDependencies": {
+    "@tetherto/wdk": "1.0.0-beta.24",
+    "@tetherto/wdk-wallet": "1.0.0-beta.28",
+    "@tetherto/wdk-wallet-evm": "1.0.0-beta.29",
+    "typescript": "^5.4.5",
+    "vite": "^6.3.5",
+    "vitest": "^4.1.12"
+  }
+}

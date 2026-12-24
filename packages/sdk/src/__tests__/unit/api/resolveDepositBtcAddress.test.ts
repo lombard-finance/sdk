@@ -6,6 +6,7 @@ import {
   canResolveDepositBtcAddressWithJwt,
   getDepositAssetTypeById,
   resolveDepositBtcAddress,
+  resolveDepositBtcAddressWithMetadata,
 } from '../../../api-functions/resolveDepositBtcAddress/resolveDepositBtcAddress';
 import { ChainId, SUI_MAINNET_CHAIN } from '../../../common/chains';
 import { Token } from '../../../tokens/token-addresses';
@@ -208,6 +209,51 @@ describe('resolveDepositBtcAddress', () => {
 
   it('refuses a token it has no identifier for', () => {
     expect(() => getDepositAssetTypeById(Token.wBTC)).toThrow();
+  });
+});
+
+describe('resolveDepositBtcAddressWithMetadata', () => {
+  it('returns the destination the gateway bound the address to', async () => {
+    post.mockResolvedValue({
+      data: {
+        deposit_address: {
+          address: 'tb1qexample',
+          metadata: {
+            destination_chain: 'ethereum_sepolia',
+            destination_address: params.address.toLowerCase(),
+            destination_asset_address: '0xa55e7',
+            nonce: 0,
+          },
+        },
+      },
+    });
+
+    await expect(resolveDepositBtcAddressWithMetadata(params)).resolves.toEqual(
+      {
+        address: 'tb1qexample',
+        metadata: {
+          destinationChain: 'ethereum_sepolia',
+          destinationAddress: params.address.toLowerCase(),
+          destinationAssetAddress: '0xa55e7',
+        },
+      },
+    );
+  });
+
+  it('has no metadata when the answer carries none', async () => {
+    await expect(resolveDepositBtcAddressWithMetadata(params)).resolves.toEqual(
+      { address: 'bc1qexample', metadata: undefined },
+    );
+  });
+
+  it('answers a sanctioned destination without metadata', async () => {
+    post.mockRejectedValue(
+      axiosFailure(400, 'destination address is under sanctions'),
+    );
+
+    await expect(resolveDepositBtcAddressWithMetadata(params)).resolves.toEqual(
+      { address: 'sanctioned_address' },
+    );
   });
 });
 

@@ -38,8 +38,30 @@ const ASSET_TYPE_BY_TOKEN: Partial<Record<Token, string>> = {
 interface IResolveDepositAddressResponse {
   deposit_address?: {
     address?: string;
+    metadata?: {
+      destination_chain?: string;
+      destination_address?: string;
+      destination_asset_address?: string;
+    };
   };
   address?: string;
+}
+
+/** What the gateway bound a deposit address to. */
+export interface IDepositBtcAddressMetadata {
+  /** The destination network as the API catalog names it, e.g. `ethereum_sepolia`. */
+  destinationChain?: string;
+  /** The address the deposit mints to, as the gateway stores it. */
+  destinationAddress?: string;
+  /** The contract the deposit mints. */
+  destinationAssetAddress?: string;
+}
+
+export interface IResolvedDepositBtcAddress {
+  /** The BTC deposit address, or `SANCTIONED_ADDRESS`. */
+  address: string;
+  /** Absent for a sanctioned destination and from an answer without it. */
+  metadata?: IDepositBtcAddressMetadata;
 }
 
 export interface IResolveDepositBtcAddressParams extends IEnvParam {
@@ -154,7 +176,24 @@ export function canResolveDepositBtcAddressWithJwt(
  *
  * @returns {Promise<string>} The BTC deposit address.
  */
-export async function resolveDepositBtcAddress({
+export async function resolveDepositBtcAddress(
+  parameters: IResolveDepositBtcAddressParams,
+): Promise<string> {
+  const { address } = await resolveDepositBtcAddressWithMetadata(parameters);
+
+  return address;
+}
+
+/**
+ * `resolveDepositBtcAddress` with the destination the gateway bound the
+ * address to, so the caller can compare it with what it asked for.
+ *
+ * POST /v2/addresses/deposit
+ *
+ * @returns {Promise<IResolvedDepositBtcAddress>} The BTC deposit address, or
+ * `SANCTIONED_ADDRESS` without metadata, and the metadata.
+ */
+export async function resolveDepositBtcAddressWithMetadata({
   address,
   chainId,
   token = Token.LBTC,
@@ -164,7 +203,7 @@ export async function resolveDepositBtcAddress({
   nonce = 0,
   destinationAssetAddress,
   env,
-}: IResolveDepositBtcAddressParams): Promise<string> {
+}: IResolveDepositBtcAddressParams): Promise<IResolvedDepositBtcAddress> {
   const { baseApiV2Url } = getApiConfig(env);
 
   // The asset type and the asset address are the same field on the wire: the
@@ -206,7 +245,7 @@ export async function resolveDepositBtcAddress({
     const errorMsg = getErrorMessage(error);
 
     if (isSanctionedAddressError(errorMsg)) {
-      return SANCTIONED_ADDRESS;
+      return { address: SANCTIONED_ADDRESS };
     }
 
     // Read the status off the shape rather than through `instanceof AxiosError`
@@ -230,5 +269,14 @@ export async function resolveDepositBtcAddress({
     throw new Error('Deposit address resolution returned no address');
   }
 
-  return resolvedAddress;
+  const metadata = data.deposit_address?.metadata;
+
+  return {
+    address: resolvedAddress,
+    metadata: metadata && {
+      destinationChain: metadata.destination_chain,
+      destinationAddress: metadata.destination_address,
+      destinationAssetAddress: metadata.destination_asset_address,
+    },
+  };
 }
