@@ -1,3 +1,13 @@
+# 5.13.0
+
+### Added
+
+- `resolveDepositBtcAddressWithMetadata()` returns the deposit address together with the destination chain, address and asset the API bound it to, so a caller can compare them with its request. `resolveDepositBtcAddress()` is unchanged.
+
+### Fixed
+
+- `redeemToken()`, `unstakeLBTC()`, `getRedeemFee()`, `getMinRedeemAmount()`, `getMinRedeemAmountWithFee()`, `getMintingFee()` and `getTokenInfo()` check whether the token contract is upgraded through the `rpcUrl` they are given. They used the default RPC for that one read. When it failed they used the legacy ABI, so a redeem was encoded as the legacy call and a fee read reverted. `getTokenContractInfo()` takes the RPC as an optional fifth argument.
+
 # 5.12.1
 
 ### Fixed
